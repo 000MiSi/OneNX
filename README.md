@@ -2,7 +2,7 @@
 
 **All in one Switch homebrew updater Overlay** · Created by **MiSi** · [Credits](CREDITS.md)
 
-An English-language [Ultrahand](https://github.com/ppkantorski/Ultrahand-Overlay) overlay for Nintendo Switch systems running custom firmware. Compare installed homebrew versions with stable GitHub releases, download updates, or reinstall a release you already have.
+An [Ultrahand](https://github.com/ppkantorski/Ultrahand-Overlay) overlay for Nintendo Switch systems running custom firmware. Compare installed homebrew versions with stable GitHub releases, download updates, or reinstall a release you already have.
 
 **v0.7.5 beta** · [Release notes](CHANGELOG.md) · [Build and test](DEVELOPMENT.md) · [Recovery](#backups-and-recovery)
 
