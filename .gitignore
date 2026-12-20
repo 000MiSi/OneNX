@@ -1,0 +1,14 @@
+/build/
+/out/
+/fixtures/
+*.ovl
+*.elf
+*.nacp
+*.zip
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+/boot/build/
+/boot/exefs/
+*.lst
