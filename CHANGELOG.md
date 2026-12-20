@@ -45,7 +45,7 @@
 - Reused one streaming buffer for archive extraction and backups. Checked memory before the recovery journal is written.
 - Changed the header to **All In One Updater Overlay** and the installed-only action to **Install all available updates**.
 - Highlighted a newer SD version in yellow and a missing installation in red. Available updates show the installed version in gray and the new version in green.
-- Set **MiSi** as creator in the overlay metadata and Atmosphère finish package. Added project credits and third-party notices.
+- Added project credits and third-party notices.
 
 ## 0.5.0 · OneNX beta
 
