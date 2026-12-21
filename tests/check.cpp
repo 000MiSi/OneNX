@@ -1,3 +1,5 @@
+#include "options.hpp"
+#include "games.hpp"
 #include "menu.hpp"
 #include "budget.hpp"
 #include "versions.hpp"
@@ -148,6 +150,16 @@ int main(int argc,char** argv) {
     assert(stableTag(R"({"tag_name":"23.6.0","draft":true,"prerelease":false})").empty());
     assert(stableTag(R"({"tag_name":"23.6.0","draft":false,"prerelease":true})").empty());
     assert(stableTag(R"({"tag_name":"23.6.0-rc","draft":false,"prerelease":false})").empty());
+    #include "options.inc"
+    if(fixture=="games-only/") {
+        assert(netStart());
+        auto error=refreshGames(progress);
+        netStop();
+        if(!error.empty()) std::cerr<<error<<"\n";
+        assert(error.empty() && fs::exists(base()+"versions.txt"));
+        std::cout<<"OK: downloaded and validated game metadata\n";
+        return 0;
+    }
     if(fixture=="hos-only/") {
         assert(netStart());
         Hos info{"23.5.0",{}};
@@ -188,7 +200,7 @@ int main(int argc,char** argv) {
         netStop();
         for(auto& row:rows) assert(row.state==Current);
         assert(shaOK(root+catalog[6].marker,rows[6].release.file));
-        std::cout<<"OK: live check, 15 projects installed, Status Monitor reinstalled and matches ppkantorski SHA-256\n";
+        std::cout<<"OK: live check, 16 projects installed, Status Monitor reinstalled and matches ppkantorski SHA-256\n";
         return 0;
     }
     for(int i=0;i<N;i++) {
@@ -461,7 +473,7 @@ int main(int argc,char** argv) {
         // Leave an active-looking old lock, stale entries and a missing new project.
         makeDirs(dir+"checking/");
         assert(saveText(dir+"checking/stamp",std::to_string(time(nullptr))));
-        for(int i=0;i<emuIndex;i++) cache(i,7200);
+        for(int i=0;i<N;i++) if(i!=emuIndex) cache(i,7200);
         fs::remove(dir+string(catalog[emuIndex].id)+".json");
         static int calls=0;
         auto get=[](const Project& a,Progress&,string& body,long long&) -> string {
@@ -500,7 +512,7 @@ int main(int argc,char** argv) {
         assert(h.cached && h.latest=="23.6.0" && h.newer());
         std::cerr<<"OK: 0.7.0 lock ignored, cold emuMMC OC, cache stars, SD write error, two readers, profile log\n";
         boot[11].state=Newer;
-        boot[11].local="1.0.0";
+        boot[11].release.version="99.0.0";
         assert(postBootAlerts(boot));
         const string alerts=root+"config/ultrahand/notifications/OneNX-";
         fs::rename(root+catalog[11].marker,parked);
@@ -594,12 +606,12 @@ int main(int argc,char** argv) {
     assert(eraseProjects(rows,bit(2),del).empty() && fs::exists(monitor));
     assert(load(root+"bootloader/hekate_ipl.ini")==keep+"[second]\n");
     assert(!fs::exists(root+"atmosphere/kips/hoc.kip") && fs::exists(root+"payload.bin"));
-    Mask removableSet=all&~(bit(0)|bit(1)|bit(2)|bit(7));
+    Mask removableSet=all&~(bit(0)|bit(1)|bit(2)|bit(7)|bit(selfIndex));
     assert(eraseProjects(rows,removableSet,del).empty());
     assert(load(root+kipm)==stock && !fs::exists(root+stockKipm));
     assert(!fs::exists(base()+"removing")&&!pending());
     assert(!fs::exists(root+"SaltySD/plugins/FPSLocker")&&load(root+"SaltySD/plugins/other")=="keep");
-    for(int i=0;i<N;i++) assert(fs::exists(root+catalog[i].marker)==(i==0||i==1||i==7));
+    for(int i=0;i<N;i++) assert(fs::exists(root+catalog[i].marker)==(i==0||i==1||i==7||i==selfIndex));
     makeDirs(base()+"lang/");
     saveText(base()+"lang/test.ini","Install=Go!\nDelete=\n");
     language("test");
@@ -612,5 +624,5 @@ int main(int argc,char** argv) {
     hos.local=hos.latest;
     assert(postBootAlerts(rows,hos) && !fs::exists(card));
     std::cout<<"OK: manual downgrades, deletion, rollback, protected files, languages, HOS and restart guards\n";
-    std::cout<<"OK: 15 projects, installed-only updates, single and batch reinstalls, locked AMS files, versions, checksum rejection, selection, SD backup, rollback, Status Monitor origin\n";
+    std::cout<<"OK: 16 projects, installed-only updates, single and batch reinstalls, locked AMS files, versions, checksum rejection, selection, SD backup, rollback, Status Monitor origin\n";
 }

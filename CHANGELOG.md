@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.8.0 · OneNX beta
+
+- Moved OneNX checks and installation to Options. Homebrew batches now exclude OneNX.
+- Fixed missing overlay alerts for updates such as Hekate when release metadata came from a valid cache. Recheck installed versions immediately before notification.
+- Added the OneNX wordmark and a desktop screenshot of the menu preview to the README.
+
+## 0.7.9 · OneNX beta
+
+- Added persistent boot, HOS and notification options. Set the default delay to 15 seconds and the notification duration to 3 seconds.
+- Follow Ultrahand Frosted Glass settings within the active memory profile.
+- Added protected OneNX updates from 000MiSi/OneNX. Preserve user settings during installation.
+
+## 0.7.8 · OneNX beta
+
+- Renamed the main menu entry to Game Versions. The update list retains its Game Updates heading.
+- Use the full row width for scrolling game names and show the two revisions underneath.
+- Show the A button glyph on Check game updates. Keep + as a shortcut.
+
+## 0.7.7 · OneNX beta
+
+- Renamed the game section to Game Updates and filtered out titles without a newer patch before pagination.
+- Show grey installed and green latest revisions. Press A for the installed display version.
+- Fetch the version list on first use when missing. Allow a manual refresh even with no matches.
+
+## 0.7.6 · OneNX beta
+
+- Added Game Updated with local game names, display versions, paged browsing and optional patch comparisons using nx-versions.
+
 ## 0.7.5 · OneNX beta
 
 - Show the supplied OneNX wordmark and version on the main screen. Keep contextual prompts and progress in the subtitle area.

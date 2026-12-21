@@ -64,3 +64,7 @@ OneNX checks the releases maintained by the following authors and teams. Their c
 - [Nintendo Support](https://en-americas-support.nintendo.com/app/answers/detail/a_id/22525/) and [Nintendo Japan](https://support.nintendo.com/jp/switch/system_update/index.html) provide public system version information. OneNX is independent of Nintendo.
 
 The OneNX header artwork was supplied by MiSi. The overlay embeds a transparent 168 × 39 RGBA8 copy in assets/packed/wordmark.bin.
+
+## Game version checks
+
+[16BitWonder/NX-Update-Checker](https://github.com/16BitWonder/NX-Update-Checker) by 8BitWonder inspired the NS application scan and patch comparison. OneNX adapts the method for bounded overlay memory. See [MIT license](licenses/NX-Update-Checker.txt). [16BitWonder/nx-versions](https://github.com/16BitWonder/nx-versions) provides public version metadata.

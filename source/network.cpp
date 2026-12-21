@@ -210,6 +210,11 @@ string check(Rows& rows,Progress& p,CheckMode mode,MetadataRequest get,int only)
                 long long pause=0;
                 string body;
                 r.error=get(app,p,body,pause);
+                if(app.kind==Self && r.error=="HTTP 404" && !have) {
+                    r.error="No release";
+                    classify(r,app);
+                    continue;
+                }
                 if(p.stop) return "Canceled";
                 if(r.error==budget::low) return r.error;
                 if(pause>0) {
@@ -346,5 +351,33 @@ void checkHos(Hos& hos,Progress& p,CheckMode mode) {
         if(!number.empty()) {publish(number,"Nintendo Support");return;}
         hos.source+=" / "+(err.empty()?"Unexpected page":err);
     }
+}
+}
+
+#include "games.hpp"
+namespace aio {
+string refreshGames(Progress& p) {
+    makeDirs(base());
+    const string path=base()+"versions.txt",tmp=path+".part";
+    FILE* f=fopen(tmp.c_str(),"wb");
+    if(!f) return "SD write failed";
+    Transfer t{p,f,4*1024*1024,0,{}};
+    string err=request("https://raw.githubusercontent.com/16BitWonder/nx-versions/master/versions.txt",t);
+    if(fclose(f)) err="SD write failed";
+    if(err.empty()) {
+        f=fopen(tmp.c_str(),"rb");
+        if(!matchGames(f,nullptr,0,p)) err="Invalid version list";
+        if(f) fclose(f);
+    }
+    if(err.empty() && !p.stop) {
+        const string old=path+".old";
+        remove(old.c_str());
+        bool saved=rename(path.c_str(),old.c_str())==0;
+        if(rename(tmp.c_str(),path.c_str())==0) {remove(old.c_str());return {};}
+        if(saved) rename(old.c_str(),path.c_str());
+        err="Cannot save version list";
+    }
+    remove(tmp.c_str());
+    return p.stop?"Canceled":err;
 }
 }

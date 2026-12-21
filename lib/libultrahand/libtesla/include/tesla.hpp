@@ -13101,7 +13101,7 @@ namespace tsl {
                 #endif
 
                 const s16 yOffset = ((tsl::style::ListItemDefaultHeight - m_listItemHeight) >> 1) + 1;
-                const s32 textBaselineY = renderer->getVerticalCenterBaseline(this->getY(), m_listItemHeight, 23);
+                const s32 textBaselineY = renderer->getVerticalCenterBaseline(this->getY(), titleLineHeight(), 23);
         
                 if (!m_maxWidth || valueReservedWidthChanged()) [[unlikely]] {
                     calculateWidths(renderer);
@@ -13509,6 +13509,8 @@ namespace tsl {
             std::string m_ellipsisText;
             std::string m_radioSelectorFooter; // independent label for radio-label selectors whose
                                                 // m_value collapses to a bare checkmark when selected
+            // OneNX: allow a second line below the native scrolling title.
+            virtual u16 titleLineHeight() const { return m_listItemHeight; }
             u16 m_listItemHeight;  // Changed from u32 to u16
 
             // Radio selector in-progress -> final colour blend (see drawRadioSelector()).

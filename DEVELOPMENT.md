@@ -106,7 +106,7 @@ The stock module and checksum are committed together. Restore uses the same remo
 
 Translations are retained for future development. The default targets omit `ONENX_TRANSLATIONS`, use the English passthrough implementation and exclude language files from the SD archive. To revisit localization, enable this define in both targets, restore language packaging, regenerate the English template and embedded Spanish fallback with `python3 tests/languages.py` and adjust the English-only tests.
 
-The regression suite leaves a 0.7.0 check lock on the simulated SD with fourteen expired entries and no emuMMC OC entry. It verifies all fifteen releases, a second pass without network calls, the separate boot cache, quota handling, SD write failures and the four loader settings.
+The regression suite leaves a 0.7.0 check lock on the simulated SD with fifteen expired entries and no emuMMC OC entry. It verifies all sixteen releases, a second pass without network calls, the separate boot cache, quota handling, SD write failures and the four loader settings.
 
 The host suite exercises all seven emuMMC builds, preservation across Hekate updates, rollback after an INI edit, missing and protected targets, shared files, localized text, HOS metadata and reboot preconditions. On a test console, also check Minus during a notification, the highlighted Done action, cancellation, and the post-reboot removal of the temporary INI. Verify both Erista and Mariko paths separately. Desktop tests do not invoke system power services.
 
@@ -117,7 +117,7 @@ Set the release version in the Makefile, update the expected version in `tests/c
 ```sh
 make clean
 make dist -j4 NPROC=4
-python3 tests/check_ovl.py OneNX-v0.7.5-SD.zip
+python3 tests/check_ovl.py OneNX-v0.8.0-SD.zip
 ```
 
 Before publishing, test on hardware with a backed-up card at each of the four loader settings. Verify the header, author and separate version colors. Check missing, newer, older, identical and stale versions, including selected rows. Check startup, controller navigation, the English footer and cached-version markers, notifications, sound, TLS and memory use. On a scrolled list, press Y, mark two projects with A and press Y again. Check the count. Press B to edit and B again to exit. Open a row and cancel with B. Confirm that the focus stays in place. Boot with two known older projects installed. Verify both names and versions, the icon, one alert sound, the log and the checker exiting. Test offline boot, a second launch with warm caches and a disabled boot flag. Try a standalone overlay first. Verify that **Install all available updates** skips it after installation and that an explicit reinstall downloads a fresh copy. Review platform-specific boot files separately.
@@ -134,3 +134,20 @@ See [libultrahand's license](lib/libultrahand/LICENSE), [additional license](lib
 ## Typography
 
 OneNX uses the same libultrahand ListItem renderer as ppkantorski’s QuickNTP, with the console's shared standard font and Nintendo button glyphs. Main actions use full-height rows. Project and build lists use compact rows. OneNX exposes the native value font size to VersionItem so both halves of a colored pair use the same size and baseline as standard values. No additional font is bundled.
+
+## Game version tests
+
+Run `g++ -std=c++20 -Isource tests/games.cpp -o /tmp/games-test && /tmp/games-test`. Optionally pass the path to versions.txt as the first argument. Test on hardware with an archived game, an inserted card, installed patches and at least nine games. Verify the NS service permissions of the active overlay loader and compare display versions against HOME. The host test checks the parser and numeric comparisons only.
+
+## Publishing a OneNX update
+
+Push the source tree to 000MiSi/OneNX. Create a public stable release with the tag matching APP_VERSION, for example `v0.8.0`. Attach the exact output from make dist, `OneNX-v0.8.0-SD.zip`, plus corresponding source. OneNX validates the GitHub asset URL, size and digest, and the staged NACP name and version. GitHub's automatic source archives are not installation packages.
+
+For an offline test before publication, run these commands from the source directory after building.
+
+```sh
+python3 tests/self_release.py OneNX-v0.8.0-SD.zip self-test
+sh tests/run.sh self-test
+```
+
+This simulates release metadata against the actual ZIP on four desktop profiles. On hardware, check notification timing, muted startup, HOS opt-out, restart, and Frosted Glass on and off in Ultrahand. A local fixture does not test GitHub availability.

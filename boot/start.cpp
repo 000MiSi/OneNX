@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // OneNX by MiSi
 #include <switch.h>
-#include "storage.hpp"
+#include "options.hpp"
 #include <ctime>
 namespace {
 bool ready=false;
@@ -42,7 +42,11 @@ int main() {
     using namespace aio;
     if(!ready) return 0;
     // Allow the launcher to finish its boot cleanup and the network to settle.
-    pauseSeconds(30);
+    auto settings=readOptions();
+    if(!settings.boot) {cleanupBootEntry();clearDisabledAlerts(settings);return 0;}
+    pauseSeconds(settings.delay);
+    settings=readOptions();
+    if(!settings.boot) {cleanupBootEntry();clearDisabledAlerts(settings);return 0;}
     makeDirs(base());
     cleanupBootEntry();
     language();
@@ -68,7 +72,8 @@ int main() {
     if(!netStart()) {report("Network unavailable");return 0;}
     Progress progress;
     auto status=check(rows,progress,CheckMode::Boot);
-    checkHos(hos,progress,CheckMode::Boot);
+    settings=readOptions();
+    if(settings.boot && settings.hos) checkHos(hos,progress,CheckMode::Boot);
     netStop();
     if(!pending() && !postBootAlerts(rows,hos)) status="Cannot write notification";
     report(status);

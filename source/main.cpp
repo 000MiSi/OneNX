@@ -8,6 +8,8 @@
 #include "storage.hpp"
 #include "budget.hpp"
 #include "versions.hpp"
+#include "games.hpp"
+#include "options.hpp"
 #include <bit>
 
 namespace ui {
@@ -15,8 +17,9 @@ using namespace aio;
 using namespace tsl::elm;
 static string count(Mask m){return std::to_string(std::popcount(m));}
 
+static Options options;
 static void toast(const string& msg,bool sound=false) {
-    if(tsl::notification) tsl::notification->showNow(tr(msg),21,"OneNX",3700,false,{},{},{},!sound);
+    if(options.notifications && tsl::notification) tsl::notification->showNow(tr(msg),21,"OneNX",options.milliseconds(),false,{},{},{},!sound);
 }
 // Only the worker touches work/result while running. The UI owns displayed rows.
 struct Engine {
@@ -42,7 +45,7 @@ struct Engine {
         else {
             if(self.job) self.result=install(self.work,self.job,self.p,fetch);
             else if(self.target!=N) self.result=check(self.work,self.p,self.mode,nullptr,self.target);
-            if(!self.job && self.includes(N) && !self.p.stop) {
+            if(options.hos && !self.job && self.includes(N) && !self.p.stop) {
                 checkHos(self.checkedHos,self.p,self.mode);
                 if(self.target==N && (self.checkedHos.cached || self.checkedHos.latest.empty()))
                     self.result=self.checkedHos.cached?"HOS unavailable. Showing cache":"HOS check failed";
@@ -62,15 +65,15 @@ struct Engine {
                 saveText(base()+"check.log",checkReport(self.work,self.result,self.configured,false)+self.checkedHos.report());
                 Mask m=notificationUpdates(self.work,self.target);
                 bool first=true;
-                for(int i=0;i<N;i++) if(self.includes(i) && (m&bit(i)) && !self.work[i].cached) {
+                for(int i=0;i<N;i++) if(m&bit(i)) {
                     // Queue separate cards so every project gets a readable name.
-                    if(tsl::notification) tsl::notification->show(notice(self.work,i),21,20,{},"OneNX",
-                        4200,false,false,false,{},{},{},!first);
+                    if(options.notifications && tsl::notification) tsl::notification->show(notice(self.work,i),21,20,{},"OneNX",
+                        options.milliseconds(),false,false,false,{},{},{},!first);
                     first=false;
                 }
-                if(self.includes(N) && self.checkedHos.newer() && tsl::notification)
+                if(options.notifications && options.hos && self.includes(N) && self.checkedHos.newer() && tsl::notification)
                     tsl::notification->show(self.checkedHos.alert(),
-                        17,20,{},"OneNX",7000,false,false,false,{},{},{},!first);
+                        17,20,{},"OneNX",options.milliseconds(),false,false,false,{},{},{},!first);
                 if(!self.result.empty()) toast(self.result);
             } else if(self.result.empty()) {
                 if(self.deleting && self.job==bit(emuIndex)) toast("emuMMC OC removed. Restart the console.");
@@ -85,6 +88,7 @@ struct Engine {
     }
     void start(Mask m=0,bool erase=false,const string& variant={},int only=-1) {
         if(busy) return;
+        if(only==N && !options.hos) {toast("HOS checks disabled");return;}
         target=only;
         mode=target>=0?CheckMode::Single:started?CheckMode::Manual:CheckMode::Open;
         started=true;
@@ -148,7 +152,8 @@ struct Engine {
 static Engine engine;
 // Keep the full pair in ListItem for measurement and scrolling. On refresh
 // cache the two visible parts so the draw loop never splits strings.
-class VersionItem final:public ListItem {
+class VersionItem:public ListItem {
+protected:
     string left,right;
     VersionStyle style;
     static tsl::Color color(Ink ink) {
@@ -165,7 +170,7 @@ public:
     explicit VersionItem(const string& name,bool mini=true):ListItem(name,"...",mini){}
     void showHos(const Hos& h) {
         left=h.local.empty()?"?":h.local;
-        right=h.value();
+        right=options.hos?h.value():"Off";
         style={h.local.empty()?Ink::Theme:Ink::Blue,h.newer()?Ink::Red:Ink::Theme};
         setValue(left+" / "+right);
     }
@@ -187,6 +192,10 @@ public:
         constexpr s32 size=valueFontSize;
         s32 x=getX()+m_maxWidth+47;
         s32 y=renderer->getVerticalCenterBaseline(getY(),m_listItemHeight,size);
+        drawPair(renderer,x,y,size);
+    }
+protected:
+    void drawPair(tsl::gfx::Renderer* renderer,s32 x,s32 y,s32 size) {
         x+=renderer->drawString(left,false,x,y,size,color(style.installed)).first;
         x+=renderer->drawString(" / ",false,x,y,size,tsl::textSeparatorColor).first;
         renderer->drawString(right,false,x,y,size,color(style.latest));
@@ -200,6 +209,8 @@ static Item* action(List* list,Item* item,std::function<void()> fn) {
     });
     list->addItem(item);return item;
 }
+#include "game_view.hpp"
+#include "options_view.hpp"
 class HosView final:public tsl::Gui {
 public:
     Element* createUI() override {
@@ -369,7 +380,7 @@ class Main final:public tsl::Gui {
         checkItem->setText(tr(engine.status)+(ready?" · "+tr("Restart the console"):""));
         checkItem->setValue(engine.busy?"":iconA);
         allItem->setText(tr(multi?"Install":"Install latest versions"));
-        const Mask available=multi?marks:updates(rows);
+        const Mask available=multi?marks:homebrewUpdates(rows);
         allItem->setValue(engine.busy?"...":count(available)+"  "+(multi?"\uE0E3":iconA),!available);
         const auto& h=engine.hos;
         hosItem->showHos(h);
@@ -382,6 +393,7 @@ class Main final:public tsl::Gui {
                 const auto& current=variant.empty()?row.variant:variant;
                 label+=current.empty()?"  ›":" · "+current;
             }
+            if(!entries[i]) continue;
             entries[i]->setText(label);
             entries[i]->showRow(row,engine.busy&&!engine.job&&engine.includes(i),
                 !(marks&bit(i)) && row.state!=Newer && row.state!=Different);
@@ -456,10 +468,17 @@ public:
         allItem=action(list,new ListItem(tr("Install latest versions")),[this]{click(allItem);});
         hosItem=new VersionItem("HOS Version",false);
         action(list,hosItem,[this]{click(hosItem);});
+        action(list,new ListItem("Game Versions","›",true),[this]{
+            if(!engine.busy && !engine.needsRestart && !menu.selecting && !menu.confirming()) tsl::changeTo<GameView>();
+        });
+        action(list,new ListItem("Options","›",true),[this]{
+            if(!engine.busy && !engine.needsRestart && !menu.selecting && !menu.confirming())
+                tsl::changeTo<OptionsView>();
+        });
         auto* header=new CategoryHeader("Homebrew");
         header->setValue(tr("Installed / Latest"));
         list->addItem(header);
-        for(int i=0;i<N;i++)
+        for(int i=0;i<N;i++) if(i!=selfIndex)
             entries[i]=action(list,new VersionItem(catalog[i].title),[this,i]{click(entries[i],i);});
         frame=new OverlayFrame("OneNX",defaultHint());
         frame->titleBitmap=wordmark_bin;
@@ -540,16 +559,15 @@ public:
         if(R_SUCCEEDED(setsysGetFirmwareVersion(&fw)) && !hosversionGet())
             hosversionSet(MAKEHOSVERSION(fw.major,fw.minor,fw.micro));
         cleanupBootEntry();
-        // Local flags only. Never change the launcher configuration or request
-        // a larger heap. Keep the 16-bit layer and avoid live glass allocations.
+        options=readOptions();
+        clearDisabledAlerts(options);
+        // Keep Ultrahand's parsed glass preferences and loader memory guards.
         const auto launcher=static_cast<uint64_t>(ult::currentHeapSize);
         engine.configured=configuredMB(budget::profiles[budget::choose(launcher,10*budget::MiB)].mb);
         budget::display=budget::choose(engine.configured*budget::MiB,budget::available());
-        ult::useFrostedGlass=false;
-        ult::useGlassLayer=false;
-        ult::limitedMemory=budget::ui().mb<=6;
-        ult::expandedMemory=budget::ui().mb>=8;
-        ult::furtherExpandedMemory=false;
+        ult::limitedMemory=ult::limitedMemory || budget::ui().mb==4;
+        ult::expandedMemory=ult::expandedMemory && budget::ui().mb>=8;
+        ult::furtherExpandedMemory=ult::furtherExpandedMemory && budget::ui().mb>=10;
         ult::reinitializeLangVars();
         ult::translationCache.clear();
         language();

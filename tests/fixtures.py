@@ -11,7 +11,7 @@ out.mkdir(parents=True,exist_ok=True)
 repos = ['Atmosphere-NX/Atmosphere','CTCaer/hekate','Horizon-OC/Horizon-OC','masagrator/SaltyNX',
          'masagrator/FPSLocker','ppkantorski/ReverseNX-RT','ppkantorski/Status-Monitor-Overlay',
          'ppkantorski/Ultrahand-Overlay','ndeadly/MissionControl','Lightos1/NX-FanControl',
-         'ppkantorski/ovl-sysmodules','ppkantorski/QuickNTP','proferabg/EdiZon-Overlay','masagrator/sys-dock','dominatorul/emummc-overclocking']
+         'ppkantorski/ovl-sysmodules','ppkantorski/QuickNTP','proferabg/EdiZon-Overlay','masagrator/sys-dock','dominatorul/emummc-overclocking','000MiSi/OneNX']
 files = {'dist_ext.zip','SaltyNX.zip','fusee.bin','FPSLocker.ovl','ReverseNX-RT-ovl.ovl',
          'Status-Monitor-Overlay.ovl','sdout.zip','NX-FanControl.zip',
          'ovlSysmodules.ovl','QuickNTP.ovl','ovlEdiZon.ovl','sys-dock.zip'}
@@ -29,7 +29,7 @@ for repo in repos:
     (out/(repo.split('/')[-1]+'.json')).write_bytes(data)
     for asset in json.loads(data)['assets']:
         filename = asset['name']
-        if filename in files or (repo.endswith('emummc-overclocking') and filename.endswith('.zip')) or (filename.startswith(('atmosphere-','hekate_ctcaer_','MissionControl-')) and filename.endswith('.zip')):
+        if (repo=="000MiSi/OneNX" and filename.startswith("OneNX-v") and filename.endswith("-SD.zip")) or filename in files or (repo.endswith('emummc-overclocking') and filename.endswith('.zip')) or (filename.startswith(('atmosphere-','hekate_ctcaer_','MissionControl-')) and filename.endswith('.zip')):
             assert '/' not in filename and '\\' not in filename
             assert asset['browser_download_url'].startswith('https://github.com/'+repo+'/releases/download/')
             content = read(asset['browser_download_url'])

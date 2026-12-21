@@ -10,7 +10,7 @@
 namespace aio {
 using std::string;
 using Mask = uint32_t;
-enum Kind { Atmos, Hekate, Horizon, Salty, Overlay, Ultra, Mission, Fan, Dock, Emu };
+enum Kind { Atmos, Hekate, Horizon, Salty, Overlay, Ultra, Mission, Fan, Dock, Emu, Self };
 struct Project {
     const char *id, *title, *repo, *asset, *marker;
     Kind kind;
@@ -31,13 +31,18 @@ inline constexpr Project catalog[] = {
     {"ntp","QuickNTP","ppkantorski/QuickNTP","QuickNTP.ovl","switch/.overlays/QuickNTP.ovl",Overlay},
     {"edizon","EdiZon-Overlay","proferabg/EdiZon-Overlay","ovlEdiZon.ovl","switch/.overlays/ovlEdiZon.ovl",Overlay},
     {"dock","sys-dock","masagrator/sys-dock","sys-dock.zip","switch/.overlays/sys-dock-overlay.ovl",Dock},
-    {"emmc","emuMMC OC","dominatorul/emummc-overclocking","","atmosphere/emummc.kip",Emu}
+    {"emmc","emuMMC OC","dominatorul/emummc-overclocking","","atmosphere/emummc.kip",Emu},
+    {"onenx","OneNX","000MiSi/OneNX","","switch/.overlays/OneNX.ovl",Self}
 };
 inline constexpr int N = std::size(catalog);
 static_assert(N < 32);
 constexpr Mask bit(int i) { return 1u << i; }
 struct Asset { string name, url, sha; size_t size=0; };
-inline constexpr int emuIndex=N-1;
+inline constexpr int emuIndex=14, selfIndex=15;
+static_assert(catalog[emuIndex].kind==Emu && catalog[selfIndex].kind==Self);
+inline constexpr auto bootModule="atmosphere/contents/4200004F4E454E58/exefs.nsp";
+inline constexpr auto bootFlag="atmosphere/contents/4200004F4E454E58/flags/boot2.flag";
+inline constexpr auto alertIcon="config/ultrahand/assets/notifications/OneNX.rgba";
 inline constexpr auto kipm="bootloader/sys/emummc.kipm";
 inline constexpr auto stockKipm="config/onenx/stock/emummc.kipm";
 inline constexpr auto stockDigest="config/onenx/stock/emummc.kipm.sha256";

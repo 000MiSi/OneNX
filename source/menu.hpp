@@ -4,7 +4,7 @@
 #include "aio.hpp"
 namespace aio {
 inline bool removable(const Rows& rows,int i) {
-    return i>=0 && i<N && i!=0 && i!=1 && i!=7 &&
+    return i>=0 && i<N && i!=0 && i!=1 && i!=7 && i!=selfIndex &&
         !rows[i].local.empty() && rows[i].local!="-";
 }
 // Single-project actions must be accepted on the same row of the picker.
@@ -31,6 +31,8 @@ struct BuildPrompt {
         return restore?Action::Restore:multi?Action::Select:Action::Install;
     }
 };
+// OneNX has a separate confirmation in Options and never joins a homebrew batch.
+inline Mask homebrewUpdates(const Rows& rows) {return updates(rows)&~bit(selfIndex);}
 struct Menu {
     bool selecting=false,deleting=false;
     Mask checked=0, review=0;
@@ -50,13 +52,14 @@ struct Menu {
         deleting=true;
     }
     void project(const Rows& rows,int i) {
+        if(i==selfIndex) return;
         if(confirming()) return;
         if(selecting && (rows[i].eligible()||removable(rows,i))) checked^=bit(i);
         else if(!selecting && rows[i].eligible()) review=bit(i);
     }
     void batch(const Rows& rows) {
         if(selecting) pressY(rows);
-        else if(!confirming()) review=updates(rows);
+        else if(!confirming()) review=homebrewUpdates(rows);
     }
     bool back() {
         if(confirming()) {review=0;deleting=false;}

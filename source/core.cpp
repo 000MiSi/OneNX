@@ -55,6 +55,10 @@ static string nacp(FILE* f,const Project& p) {
        !at(f,size,m,4)||memcmp(m,"ASET",4)||!at(f,size+24,&off,8)||
        !at(f,size+32,&len,8)||len<0x3070||off>16*1024*1024||
        !at(f,size+off+0x3060,v,16)) return {};
+    if(p.kind==Self) {
+        char title[6]={};
+        if(!at(f,size+off,title,6)||memcmp(title,"OneNX",6)) return {};
+    }
     if(!strcmp(p.id,"ultra")) {
         char title[11]={};
         if(!at(f,size+off,title,10)||strncmp(title,"Ultrahand",9)) return {};
@@ -212,7 +216,7 @@ string versionPair(const Row& r) {
     if(r.state==Waiting) return "...";
     if(r.state==Staged) return tr("Restart needed");
     string installed=r.local.empty()?"?":r.local;
-    string latest=r.state==Failed?tr("Error"):r.release.version;
+    string latest=r.error=="No release"?"-":r.state==Failed?tr("Error"):r.release.version;
     return installed+" / "+latest+((r.cached||r.stale)&&!r.release.version.empty()?"*":"");
 }
 Mask updates(const Rows& rows) {
@@ -230,7 +234,8 @@ Mask notificationUpdates(const Rows& rows,int only) {
     if(only>=0) mask=only<N ? mask&bit(only) : 0;
     for(int i=0;i<N;i++) if(mask&bit(i)) {
         const auto local=detect(catalog[i],root);
-        if(local.empty() || local=="-") mask&=~bit(i);
+        if(local.empty() || local=="-" || compare(local,rows[i].release.version)!=-1)
+            mask&=~bit(i);
     }
     return mask;
 }
@@ -249,6 +254,7 @@ static bool assetMatches(const Project& p,const string& n,const string& v) {
         for(auto name:builds) if(n=="v"+v+"-"+name+".zip") return true;
         return false;
     }
+    if(p.kind==Self) return n=="OneNX-v"+v+"-SD.zip";
     if(p.kind==Mission) return n.starts_with("MissionControl-"+v+"-")&&n.ends_with(".zip")&&n.find("debug")==string::npos;
     if(p.kind==Atmos) return n.starts_with("atmosphere-"+v+"-") && n.ends_with(".zip") && n.find("debug")==string::npos;
     if(p.kind==Hekate) return n.starts_with("hekate_ctcaer_"+v+"_Nyx_") && n.ends_with(".zip");

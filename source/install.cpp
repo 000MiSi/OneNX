@@ -92,11 +92,15 @@ bool allowed(const Project& app,const string& s) {
             s.starts_with("atmosphere/contents/420000000007E51A/")||
             s.starts_with("atmosphere/contents/420000000007E51B/")||
             (s.starts_with("atmosphere/exefs_patches/audio_mastervolume/")&&s.ends_with(".ips"));
+    case Self: return s==bootModule || s==bootFlag || s==alertIcon;
     case Overlay: return false;
     }
     return false;
 }
 static bool skip(const Project& app,const string& file) {
+    // A OneNX release also carries documentation. Never install arbitrary ZIP paths.
+    if(app.kind==Self) return !allowed(app,file);
+    if(app.kind==Ultra && (file==alertIcon || file==catalog[selfIndex].marker)) return true;
     // Do not change boot flags disabled by the user or overwrite a custom payload.
     if(file.ends_with("/flags/boot2.flag")&&exists(root+app.marker)&&app.kind!=Ultra) return true;
     if(app.kind==Salty&&(file=="SaltySD/exceptions.txt"||file=="SaltySD/flags/log.flag")&&exists(root+app.marker)) return true;
@@ -187,6 +191,16 @@ static bool complete(const Batch& b,const Project& app,const string& v) {
     if(app.kind==Emu) return false; // Checked separately against the chosen variant.
     if(compare(detect(app,b.stage),v)!=0) return false;
     switch(app.kind) {
+        case Self: {
+            struct stat st{};
+            if(!has(bootFlag)||stat((b.stage+alertIcon).c_str(),&st)||st.st_size!=10000) return false;
+            FILE* f=fopen((b.stage+bootModule).c_str(),"rb");
+            if(!f) return false;
+            char magic[4];
+            bool valid=fread(magic,1,4,f)==4 && !memcmp(magic,"PFS0",4);
+            fclose(f);
+            return valid;
+        }
         case Atmos: return has("atmosphere/stratosphere.romfs")&&has("atmosphere/hbl.nsp")&&has("bootloader/payloads/fusee.bin");
         case Ultra: return has(payloadPath)&&has("atmosphere/contents/420000000007E51A/exefs.nsp");
         case Dock: return has("atmosphere/contents/42000000000000A0/exefs.nsp");

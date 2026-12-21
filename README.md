@@ -1,20 +1,27 @@
-# OneNX
+<p align="center">
+  <img src="docs/OneNX.png" alt="OneNX" width="360">
+</p>
 
 **All in one Switch homebrew updater Overlay** · Created by **MiSi** · [Credits](CREDITS.md)
 
 An [Ultrahand](https://github.com/ppkantorski/Ultrahand-Overlay) overlay for Nintendo Switch systems running custom firmware. Compare installed homebrew versions with stable GitHub releases, download updates, or reinstall a release you already have.
 
-**v0.7.5 beta** · [Release notes](CHANGELOG.md) · [Build and test](DEVELOPMENT.md) · [Recovery](#backups-and-recovery)
+**v0.8.0 beta** · [Release notes](CHANGELOG.md) · [Build and test](DEVELOPMENT.md) · [Recovery](#backups-and-recovery)
 
 > **Hardware testing is still pending.** The overlay builds for ARM64. Desktop tests use real release files and a temporary SD card directory. Back up your microSD card to a computer before changing boot files or system modules.
+
+<p align="center">
+  <img src="docs/overlay.png" width="336" alt="OneNX main menu with Hekate and SaltyNX updates">
+  <br><em>Desktop preview with sample versions. Appearance varies with the Ultrahand theme.</em>
+</p>
 
 ## Install or upgrade
 
 **Upgrading from Switch AIO?** Finish any staged Atmosphère update in **Ultrahand → Packages → Switch AIO** first. If you have an unresolved `PENDING` file, follow [Backups and recovery](#backups-and-recovery) first. Keep your old backups in `/config/switch-aio/`. With the console powered off, remove the old `/switch/.overlays/SwitchAIO.ovl` to avoid a duplicate entry.
 
 1. Set up Atmosphère, Ultrahand with file notification support, and a compatible overlay loader. Make sure notifications and sound are enabled in Ultrahand.
-2. With the console off, merge **all three folders** from `OneNX-v0.7.5-SD.zip` into the microSD root. Keep the existing contents of `switch`, `atmosphere` and `config`. Replace the matching OneNX files.
-3. Boot into Atmosphère. The background check starts automatically. Open **OneNX** from Ultrahand to see all 15 projects or choose what to install.
+2. With the console off, merge **all three folders** from `OneNX-v0.8.0-SD.zip` into the microSD root. Keep the existing contents of `switch`, `atmosphere` and `config`. Replace the matching OneNX files.
+3. Boot into Atmosphère. The background check starts automatically. Open **OneNX** from Ultrahand to browse 15 homebrew projects. OneNX itself is under **Options**.
 
 | File on the SD card | Purpose |
 | --- | --- |
@@ -29,19 +36,37 @@ When upgrading from 0.7.0, replace both the overlay and the boot checker. The ol
 
 OneNX reads Ultrahand's **Overlay Memory** setting and adapts to 4, 6, 8 or 10 MB. You can leave your current setting in place. The updater also checks the available heap before starting each job. If space is tight it can switch to smaller buffers. If the smallest profile cannot fit, it stops before replacing installed files.
 
-OneNX uses a 16-bit display layer without live glass. It skips wallpapers at 4 and 6 MB. The 4 MB profile keeps the update alert and skips optional menu sounds. Oversized sound files are skipped, with a built-in fallback for the notification. These choices apply only inside OneNX. The boot checker runs in its own process.
+OneNX follows Ultrahand's Frosted Glass and full-color preferences. The 4 MB profile uses the low-memory background. At larger sizes libultrahand can fall back if it cannot allocate the effect. The 4 MB profile keeps the update alert and skips optional menu sounds. Oversized sound files are skipped, with a built-in fallback for the notification. These choices apply only inside OneNX. The boot checker runs in its own process.
 
 Both components read the overlay setting in `/config/nx-ovlloader/heap_size.bin`. The overlay may step down when free memory is low. The background checker only reports the setting. It keeps its own 768 KiB heap and uses the smallest transfer buffers on every profile. This setting never reserves an additional 4–10 MB for the checker.
 
 After a check, see `/config/onenx/check.log` for the configured size, actual overlay profile and transfer profile. The boot checker writes `/config/onenx/boot.log`. Both logs identify the source of each result and record individual errors.
 
+## Options
+
+Open **Options** below Game Versions. Press **A** to toggle a switch. Use **Left / Right** to change a time or **A** to advance it. The values wrap at the ends. OneNX saves each change in `/config/onenx/options.ini`.
+
+| Setting | Default | Effect |
+|---|---|---|
+| Check updates at boot | On | Runs one background check after a full boot. Opening OneNX still checks the catalog when this is off. |
+| Startup delay | 15 s | 5 to 60 seconds in steps of five, starting when the checker launches. |
+| Notifications | On | Controls OneNX popups and boot alerts. Release checks continue while muted. |
+| Notification duration | 3 s | 1 to 10 seconds in steps of one. Ultrahand controls delivery. |
+| HOS update checks | On | Enables HOS lookups and HOS alerts. Off keeps the installed version visible and blocks manual HOS refresh. |
+
+## Updating OneNX
+
+Open **Options → Update OneNX**. Press **+** to refresh just OneNX. Press **A** to review an available release and **A** again to install it, or **B** to cancel. The main homebrew batch and selection mode exclude OneNX. The OneNX row reads the latest stable [GitHub release](https://github.com/000MiSi/OneNX/releases/latest). The Switch checks anonymously. If the repository is private or has no public release, Latest shows a dash. Install the SD package manually the first time. Later updates use the same confirmation, backups and SHA-256 checks as other projects. The installer only replaces OneNX.ovl, the boot checker, its boot flag and the notification icon. It preserves options. Restart after installation.
+
 ## Background checks
 
-After a full boot, OneNX waits 30 seconds for startup tasks, then allows up to another minute for a network address. It checks release metadata only for projects detected on the card. It queues a separate Ultrahand notification with the project name and release version for each recognized update. Only the first card requests sound. For example, an alert could read **QuickNTP 1.6.0+r6 available**.
+After a full boot, OneNX waits 15 seconds by default for startup tasks, then allows up to another minute for a network address. It checks release metadata only for projects detected on the card. It queues a separate Ultrahand notification with the project name and release version for each recognized update. Only the first card requests sound. For example, an alert could read **QuickNTP 1.6.0+r6 available**.
 
-The checker exits after one pass. It never installs projects or reboots the console. Waking from sleep does not start a new check. If the console is offline, open OneNX after reconnecting. To see the most recent result, read `/config/onenx/boot.log`. To disable automatic checks, power off and remove only OneNX's `boot2.flag`. If a boot problem occurs, remove the `4200004F4E454E58` folder from the card using a computer.
+The checker exits after one pass. It never installs projects or reboots the console. Waking from sleep does not start a new check. If the console is offline, open OneNX after reconnecting. To see the most recent result, read `/config/onenx/boot.log`. To disable automatic checks, turn off **Check updates at boot** in Options. If a boot problem occurs, remove the `4200004F4E454E58` folder from the card using a computer.
 
-The overlay can also run on its own. It checks all 15 projects and shows named alerts for fresh results. Reopening cached results keeps the list up to date with local changes without repeating the alerts. The overlay has an embedded icon and a fallback chime. Boot alerts use Ultrahand's own sound pack and notification settings.
+The overlay can also run on its own. It checks all 16 projects. Fresh cached updates can trigger alerts just like network results. Failed refreshes, missing applications and already installed versions do not trigger homebrew alerts. The overlay has an embedded icon and a fallback chime. Boot alerts use Ultrahand's own sound pack and notification settings.
+
+For a missing Hekate alert, highlight Hekate and press **+**. Check the Hekate line in `config/onenx/check.log` or `config/onenx/boot.log`. OneNX reads the version from `bootloader/update.bin`. It cannot infer the version of an external injector.
 
 ## GitHub requests
 
@@ -89,7 +114,7 @@ A batch containing a protected or missing project cannot be deleted. A failed or
 
 ## Permanent deletion
 
-**X Delete permanently removes the selected programs and their private settings.** Back up important settings before confirming. OneNX protects Atmosphère, Hekate and the running Ultrahand launcher. It preserves shared directories, unrelated plugins, saves, cheats, existing installation backups and the emuMMC partition. Removing SaltyNX can leave its plugins unusable until you reinstall it.
+**X Delete permanently removes the selected programs and their private settings.** Back up important settings before confirming. OneNX protects itself, Atmosphère, Hekate and the running Ultrahand launcher. It preserves shared directories, unrelated plugins, saves, cheats, existing installation backups and the emuMMC partition. Removing SaltyNX can leave its plugins unusable until you reinstall it.
 
 Removing Horizon OC also removes its private module, settings, overlay and `atmosphere/kips/hoc.kip`. OneNX edits `bootloader/hekate_ipl.ini` in the same transaction, removing direct `kip1=atmosphere/kips/hoc.kip` directives across boot profiles. Other lines and comments are preserved. A conflicting reference in another boot INI, an ambiguous path or an unreadable configuration stops the removal. Shared boot files and Status Monitor remain. Check your boot configuration before restarting.
 
@@ -99,11 +124,26 @@ The overlay focuses **Done** after a successful operation. When updating a runni
 
 On Erista, OneNX uses the Atmosphère reboot service. Revised, Lite and OLED consoles require a working Hekate reboot path. OneNX uses a temporary `bootloader/ini/0000-OneNX.ini` entry. It refuses to guess the boot target if secondary-list autoboot is enabled, an earlier entry exists or the directory has more than seven other entries. The checker or the next overlay launch removes the exact temporary entry after the staged files disappear. If reboot setup fails, inspect the pending files and your boot configuration. Reopen OneNX to retry. Hardware verification is pending.
 
+## Game Updates
+
+Select **Game Versions** under HOS Version to open **Game Updates**. OneNX reads the current system's application records in the background. It looks for a base game on internal user storage, microSD or an inserted game card. Archived records without base content and standalone DLC are excluded. The scan does not access the other NAND.
+
+Only games with a known, strictly newer patch appear. Games with missing metadata, equal versions or newer installed versions are hidden.
+
+- Game titles use the full row width. Focus a long title to scroll it.
+- **Installed / Latest** on the second line compares internal patch revisions in grey and green. The public list supplies numeric revisions only. Press **A** to see the game's installed display version when available.
+- **L / R** move between pages of up to eight updates. **B** returns to the main list.
+- On first use without a saved list, OneNX downloads [nx-versions](https://github.com/16BitWonder/nx-versions) from GitHub. The check runs locally and never uploads the game list.
+- **A** on **Check game updates** or the **+** shortcut refreshes the list and returns to the first page. A saved list can be outdated. **No updates found** applies only to the list checked.
+- Offline, use the saved list or copy [versions.txt](https://raw.githubusercontent.com/16BitWonder/nx-versions/master/versions.txt) to `/config/onenx/versions.txt`.
+
+This read-only section excludes game downloads, installations, DLC checks and boot notifications. The homebrew batch and deletion controls never target games.
+
 ## HOS compatibility
 
 **HOS Version** shows the running version in blue. A newer release appears in red. Both boot and overlay alerts include the version and a reminder to check compatibility before updating. OneNX reads the stable release tag from [THZoria/NX_Firmware](https://github.com/THZoria/NX_Firmware/releases/latest). If GitHub is unavailable, rate-limited or returns an invalid tag, OneNX tries Nintendo Support in the US and Japan. The result is cached for one hour. A trailing `*` marks a cached number. If you see `?`, look for HOS in `config/onenx/check.log` or `config/onenx/boot.log`. OneNX never downloads, distributes or installs firmware files.
 
-A newer HOS triggers a notification. The main list stays open. Press A on HOS Version to read the compatibility guide. Wait until Atmosphère, Hekate, Horizon OC, MissionControl and every homebrew you use support that release. A breaking ABI change in libnx or Atmosphère may require updated builds of every affected `.ovl` and `.nro`. OneNX has no compatibility database. The latest release of a project does not guarantee support for a new HOS.
+A newer HOS triggers a notification when both HOS checks and notifications are enabled. The main list stays open. Press A on HOS Version to read the compatibility guide. Wait until Atmosphère, Hekate, Horizon OC, MissionControl and every homebrew you use support that release. A breaking ABI change in libnx or Atmosphère may require updated builds of every affected `.ovl` and `.nro`. OneNX has no compatibility database. The latest release of a project does not guarantee support for a new HOS.
 
 ## Language
 
@@ -138,6 +178,7 @@ With OC installed, open the selector outside selection mode and confirm **Restor
 | EdiZon-Overlay | [proferabg/EdiZon-Overlay](https://github.com/proferabg/EdiZon-Overlay/releases/latest) | Standalone `ovlEdiZon.ovl` |
 | sys-dock | [masagrator/sys-dock](https://github.com/masagrator/sys-dock/releases/latest) | `sys-dock.zip` with the overlay and module. Upgrades preserve the module's startup flag choice. |
 | emuMMC OC | [dominatorul/emummc-overclocking](https://github.com/dominatorul/emummc-overclocking/releases/latest) | Selected DDR or SDR variant and SDBench |
+| OneNX | [000MiSi/OneNX](https://github.com/000MiSi/OneNX/releases/latest) | Versioned SD package |
 
 ## Boot files and shared paths
 
@@ -185,4 +226,4 @@ For interrupted installations, follow these steps.
 
 ## Credits and license
 
-OneNX was created by **MiSi**. See [Credits](CREDITS.md) for all 15 projects, libraries and tools. OneNX is licensed under [GPL-2.0-only](LICENSE). It uses [libultrahand](https://github.com/ppkantorski/libultrahand) by ppkantorski, based on libtesla by WerWolv. See the [development guide](DEVELOPMENT.md) for the exact revision and third-party notices. The homebrew projects listed above are downloaded from their respective authors.
+OneNX was created by **MiSi**. See [Credits](CREDITS.md) for all 16 projects, libraries and tools. OneNX is licensed under [GPL-2.0-only](LICENSE). It uses [libultrahand](https://github.com/ppkantorski/libultrahand) by ppkantorski, based on libtesla by WerWolv. See the [development guide](DEVELOPMENT.md) for the exact revision and third-party notices. The homebrew projects listed above are downloaded from their respective authors.

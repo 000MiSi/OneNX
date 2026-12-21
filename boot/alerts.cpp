@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // OneNX by MiSi
-#include "storage.hpp"
+#include "options.hpp"
 namespace aio {
 bool postBootAlerts(const Rows& rows,const Hos& hos) {
+    const auto settings=readOptions();
+    clearDisabledAlerts(settings);
+    if(!settings.boot || !settings.notifications) return true;
+    const auto duration=std::to_string(settings.milliseconds());
     const string dir=root+"config/ultrahand/notifications/";
     makeDirs(dir);
     const Mask mask=notificationUpdates(rows);
@@ -18,14 +22,14 @@ bool postBootAlerts(const Rows& rows,const Hos& hos) {
         // accepted by version() can enter the notification.
         if(version(rows[i].release.version)!=rows[i].release.version) continue;
         string data="{\"title\":\"OneNX\",\"text\":\""+notice(rows,i)+
-            "\",\"duration\":4500,\"font_size\":21,\"show_time\":\"false\","
+            "\",\"duration\":"+duration+",\"font_size\":21,\"show_time\":\"false\","
             "\"live\":false,\"silent\":"+(first?"false":"true")+"}";
         if(saveText(path,data)) first=false;
         else ok=false;
     }
     string path=dir+"OneNX-HOS.notify";
-    if(!hos.newer()) remove(path.c_str());
-    else if(!saveText(path,"{\"title\":\"OneNX\",\"text\":\""+hos.alert()+"\",\"duration\":7000,\"font_size\":17,\"silent\":"+
+    if(!settings.hos || !hos.newer()) remove(path.c_str());
+    else if(!saveText(path,"{\"title\":\"OneNX\",\"text\":\""+hos.alert()+"\",\"duration\":"+duration+",\"font_size\":17,\"silent\":"+
                 (first?"false":"true")+"}")) ok=false;
     return ok;
 }
