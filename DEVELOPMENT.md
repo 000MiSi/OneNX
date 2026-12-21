@@ -88,7 +88,7 @@ The boot process is built separately with a fixed 768 KiB heap, a 128 KiB main s
 
 Foreground checks write to `cache/` and boot checks to `cache/boot/`. Both read the newest valid metadata from either location and honor both retry deadlines. The processes walk the catalog from opposite ends to reduce overlapping requests. The obsolete 0.7.0 directory lock is ignored. A cache write failure is reported separately from HTTP and TLS failures.
 
-A valid cache hit sets `cached`. A failed refresh that falls back to stored data also sets `stale` and keeps the failure reason. Only stale metadata is blocked on grounds of freshness. HOS has a separate one-hour cache. The checker skips missing projects and respects both recovery journals. File notifications use `OneNX-<catalog index>.notify` in Ultrahand's notification directory. Setting `live` to false allows delayed delivery. Only the first alert requests sound. The boot process writes a short result to `config/onenx/boot.log`. The desktop harness exercises notification JSON, cache hits, blocked stale entries, HTTP 403 and 429 handling, and persisted backoff. It cannot verify system startup or hardware service access.
+A valid cache hit sets `cached`. A failed refresh that falls back to stored data also sets `stale` and keeps the failure reason. Only stale metadata is blocked on grounds of freshness. HOS has a separate one-hour cache. The checker skips missing projects and respects both recovery journals. File notifications use `OneNX-<catalog index>.notify` in Ultrahand's notification directory. Setting `live` to false allows delayed delivery. Only the first alert requests sound. The startup delay begins when an IP address is detected. Each eligible result is queued immediately. The desktop harness exercises notification JSON, cache hits, blocked stale entries, HTTP 403 and 429 handling, and persisted backoff. It cannot verify system startup or hardware service access.
 
 ## Protected files and shared boot assets
 
@@ -117,10 +117,10 @@ Set the release version in the Makefile, update the expected version in `tests/c
 ```sh
 make clean
 make dist -j4 NPROC=4
-python3 tests/check_ovl.py OneNX-v0.8.0-SD.zip
+python3 tests/check_ovl.py OneNX-v1.0.0-SD.zip
 ```
 
-Before publishing, test on hardware with a backed-up card at each of the four loader settings. Verify the header, author and separate version colors. Check missing, newer, older, identical and stale versions, including selected rows. Check startup, controller navigation, the English footer and cached-version markers, notifications, sound, TLS and memory use. On a scrolled list, press Y, mark two projects with A and press Y again. Check the count. Press B to edit and B again to exit. Open a row and cancel with B. Confirm that the focus stays in place. Boot with two known older projects installed. Verify both names and versions, the icon, one alert sound, the log and the checker exiting. Test offline boot, a second launch with warm caches and a disabled boot flag. Try a standalone overlay first. Verify that **Install all available updates** skips it after installation and that an explicit reinstall downloads a fresh copy. Review platform-specific boot files separately.
+Before publishing, test on hardware with a backed-up card at each of the four loader settings. Verify the header, author and separate version colors. Check missing, newer, older, identical and stale versions, including selected rows. Check startup, controller navigation, the English footer and cached-version markers, notifications, sound, TLS and memory use. On a scrolled list, press Y, mark two projects with A and press Y again. Check the count. Press B to edit and B again to exit. Open a row and cancel with B. Confirm that the focus stays in place. Boot with two known older projects installed. Verify both names and versions, the icon, one alert sound and the checker exiting. Test offline boot, a second launch with warm caches and a disabled boot flag. Try a standalone overlay first. Verify that **Install latest versions** skips it after installation and that an explicit reinstall downloads a fresh copy. Review platform-specific boot files separately.
 
 Keep build output, downloaded fixtures, and personal SD content out of the repository. Include the matching source and license notices with binary distributions.
 
@@ -141,13 +141,31 @@ Run `g++ -std=c++20 -Isource tests/games.cpp -o /tmp/games-test && /tmp/games-te
 
 ## Publishing a OneNX update
 
-Push the source tree to 000MiSi/OneNX. Create a public stable release with the tag matching APP_VERSION, for example `v0.8.0`. Attach the exact output from make dist, `OneNX-v0.8.0-SD.zip`, plus corresponding source. OneNX validates the GitHub asset URL, size and digest, and the staged NACP name and version. GitHub's automatic source archives are not installation packages.
+Push the source tree to 000MiSi/OneNX. Create a public stable release with the tag matching APP_VERSION, for example `v1.0.0`. Attach the exact output from make dist, `OneNX-v1.0.0-SD.zip`, plus corresponding source. OneNX validates the GitHub asset URL, size and digest, and the staged NACP name and version. GitHub's automatic source archives are not installation packages.
 
 For an offline test before publication, run these commands from the source directory after building.
 
 ```sh
-python3 tests/self_release.py OneNX-v0.8.0-SD.zip self-test
+python3 tests/self_release.py OneNX-v1.0.0-SD.zip self-test
 sh tests/run.sh self-test
 ```
 
 This simulates release metadata against the actual ZIP on four desktop profiles. On hardware, check notification timing, muted startup, HOS opt-out, restart, and Frosted Glass on and off in Ultrahand. A local fixture does not test GitHub availability.
+
+## Backups and recovery
+
+OneNX downloads files over HTTPS and checks each file against the size and SHA-256 digest published by GitHub. This depends on the integrity of the upstream repository. The overlay checks paths, archive contents and versions before replacing any installed file. Leave enough free space for downloads, staging and backups.
+
+Each installation batch has a folder under `/config/onenx/backups/`. Its `plan.txt` lists paths relative to the card root. Entries marked `old` had a previous file. Entries marked `new` were absent. Entries marked `deferred` are copies of active Atmosphère originals kept for recovery. The `old/` directory holds replaced originals and `stage/` holds temporary files. Backups remain until you remove them.
+
+If a replacement fails, OneNX attempts to undo the changes. Check `/config/onenx/last-error.txt` for the failed rename, path, error code and batch directory. Power loss or card failure can interrupt recovery. A remaining `/config/onenx/PENDING` or legacy `/config/switch-aio/PENDING` file blocks new installations. Use the matching directory for recovery.
+
+For interrupted deletion, a journal beginning with `DELETE` maps numbered entries under `config/onenx/removing/` to original paths. Stop and copy the card to a computer before changing anything. Use the map to restore remaining files if necessary, including the original boot INI. If purging already began, some files may be gone. A `RESTORE` entry describes the stock Hekate module. Check both boot paths and the affected projects before clearing the journal.
+
+For interrupted installations, follow these steps.
+
+1. Power off the console and copy the card to a computer.
+2. Read `PENDING` to find the affected batch. Open its `plan.txt`.
+3. Copy the files present under `old/` back to their original paths. For `new` entries, remove only files you can confirm this batch added. Use your external backup if a required original is missing.
+4. Verify the restored files before removing `PENDING`. Keep your backups until the console boots normally.
+

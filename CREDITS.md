@@ -1,9 +1,9 @@
 # OneNX credits
 
 **OneNX — All In One Updater Overlay**  
-Created by **MiSi**. The notification artwork was supplied by MiSi and converted to Ultrahand's two 50 × 50 bitmap formats.
+Created by **MiSi and ChatGPT**. ChatGPT assisted with development and documentation. The notification artwork was supplied by MiSi and converted to Ultrahand's two 50 × 50 bitmap formats.
 
-OneNX is distributed under [GPL-2.0-only](LICENSE). Third-party work retains its original notices. The source archive includes the modified overlay library. The SD archive includes the notices in `licenses/`.
+OneNX is distributed under [GPL-2.0-only](LICENSE). Third-party work retains its original notices. The source archive includes the modified overlay library. The source archive includes third-party notices in `licenses/`.
 
 ## Overlay and platform
 

@@ -1,0 +1,28 @@
+name: Publish OneNX 1.0.0
+on:
+  push:
+    branches: [main]
+    paths: ['docs/release-1.0.0.md']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  publish:
+    if: github.repository == '000MiSi/OneNX' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and verify the SD archive
+        run: |
+          docker run --rm -v "$GITHUB_WORKSPACE:/project" -w /project devkitpro/devkita64@sha256:82575ea78651b530b2e232bb3799cfd1fe331514e053d5f724bb4b28191fb79d make dist -j2 NPROC=2
+          python3 tests/check_ovl.py OneNX-v1.0.0-SD.zip
+      - name: Publish stable release once
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view v1.0.0 >/dev/null 2>&1; then exit 0; fi
+          gh release create v1.0.0 OneNX-v1.0.0-SD.zip --title "OneNX 1.0.0" --notes-file docs/release-1.0.0.md --target "$GITHUB_SHA" --latest

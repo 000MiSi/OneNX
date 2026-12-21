@@ -41,41 +41,38 @@ void __appExit(void) {
 int main() {
     using namespace aio;
     if(!ready) return 0;
-    // Allow the launcher to finish its boot cleanup and the network to settle.
+    cleanupBootEntry();
     auto settings=readOptions();
-    if(!settings.boot) {cleanupBootEntry();clearDisabledAlerts(settings);return 0;}
+    if(!settings.boot) {clearDisabledAlerts(settings);return 0;}
+    if(pending()) return 0;
+    // Poll immediately. Only an offline console spends time waiting for an IP.
+    bool connected=false;
+    for(int elapsed=0;elapsed<60;++elapsed) {
+        if(R_SUCCEEDED(nifmInitialize(NifmServiceType_User))) {
+            u32 ip=0;
+            connected=R_SUCCEEDED(nifmGetCurrentIpAddress(&ip)) && ip;
+            nifmExit();
+        }
+        if(connected) break;
+        pauseSeconds(1);
+    }
+    if(!connected) return 0;
     pauseSeconds(settings.delay);
     settings=readOptions();
-    if(!settings.boot) {cleanupBootEntry();clearDisabledAlerts(settings);return 0;}
-    makeDirs(base());
-    cleanupBootEntry();
+    if(!settings.boot || !settings.notifications) clearDisabledAlerts(settings);
+    if(!settings.boot || pending()) return 0;
     language();
-    const auto selected=configuredMB(hosversionAtLeast(21,0,0)?4:hosversionAtLeast(20,0,0)?6:8);
+    if(!netStart()) return 0;
     Rows rows;
-    Hos hos{localHos(),{}};
-    auto report=[&](const string& text) {
-        auto log=checkReport(rows,text,selected,true);
-        log+=hos.report();
-        const Mask mask=notificationUpdates(rows);
-        for(int i=0;i<N;i++) if(mask&bit(i)) log+=notice(rows,i)+"\n";
-        saveText(base()+"boot.log",log);
-    };
-    if(pending()) {report("Recovery pending");return 0;}
-    if(R_SUCCEEDED(nifmInitialize(NifmServiceType_User))) {
-        u32 ip=0;
-        for(int i=0;i<12;i++) {
-            if(R_SUCCEEDED(nifmGetCurrentIpAddress(&ip)) && ip) break;
-            pauseSeconds(5);
-        }
-        nifmExit();
-    }
-    if(!netStart()) {report("Network unavailable");return 0;}
     Progress progress;
-    auto status=check(rows,progress,CheckMode::Boot);
+    static bool first=true;
+    check(rows,progress,CheckMode::Boot,nullptr,-1,[](const Rows& list,int index){
+        if(!pending()) postBootRow(list,index,first);
+    });
     settings=readOptions();
-    if(settings.boot && settings.hos) checkHos(hos,progress,CheckMode::Boot);
+    Hos hos{localHos(),{}};
+    if(settings.boot && settings.hos && !pending()) checkHos(hos,progress,CheckMode::Boot);
     netStop();
-    if(!pending() && !postBootAlerts(rows,hos)) status="Cannot write notification";
-    report(status);
+    if(!pending()) postBootHos(hos,first);
     return 0;
 }

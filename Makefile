@@ -41,7 +41,7 @@ include $(DEVKITPRO)/libnx/switch_rules
 #---------------------------------------------------------------------------------
 APP_TITLE	:= OneNX
 APP_AUTHOR	:= MiSi
-APP_VERSION	:= 0.8.0
+APP_VERSION	:= 1.0.0
 TARGET		:= OneNX
 BUILD		:= build
 SOURCES		:= source
@@ -270,7 +270,7 @@ dist: all
 
 	@rm -f $(SD_ZIP)
 	@cd out && zip -q -9 -r ../$(SD_ZIP) switch atmosphere config
-	@zip -q -9 -r $(SD_ZIP) docs/OneNX.png docs/overlay.png README.md DEVELOPMENT.md CHANGELOG.md CREDITS.md LICENSE licenses
+	@python3 tests/check_ovl.py $(SD_ZIP)
 	@echo "Created $(SD_ZIP)"
 #---------------------------------------------------------------------------------
 else

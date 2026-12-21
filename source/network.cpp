@@ -174,7 +174,7 @@ static bool readRelease(const string& path,const Project& app,Release& out,long 
     age=elapsed;
     return true;
 }
-string check(Rows& rows,Progress& p,CheckMode mode,MetadataRequest get,int only) {
+string check(Rows& rows,Progress& p,CheckMode mode,MetadataRequest get,int only,RowReady ready) {
     if(!get) get=github;
     Slots slots(mode);
     const int ttl=mode==CheckMode::Manual?1200:3600;
@@ -190,7 +190,10 @@ string check(Rows& rows,Progress& p,CheckMode mode,MetadataRequest get,int only)
         auto& r=rows[i];
         r=Row{};
         const Project& app=catalog[i];
-        if(mode==CheckMode::Boot && detect(app,root)=="-") continue;
+        if(mode==CheckMode::Boot && detect(app,root)=="-") {
+            if(ready) ready(rows,i);
+            continue;
+        }
         const string name=string(app.id)+".json";
         Release previous;
         long long age=7*86400+1;
@@ -213,6 +216,7 @@ string check(Rows& rows,Progress& p,CheckMode mode,MetadataRequest get,int only)
                 if(app.kind==Self && r.error=="HTTP 404" && !have) {
                     r.error="No release";
                     classify(r,app);
+                    if(ready) ready(rows,i);
                     continue;
                 }
                 if(p.stop) return "Canceled";
@@ -239,6 +243,7 @@ string check(Rows& rows,Progress& p,CheckMode mode,MetadataRequest get,int only)
             }
         }
         classify(r,app);
+        if(ready) ready(rows,i);
     }
     if(!warning.empty()) return blocked.empty()?warning:blocked;
     return writeFailed?"SD cache write failed":"";

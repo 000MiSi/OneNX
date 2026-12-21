@@ -12,12 +12,13 @@ if src.suffix == '.zip':
         b = z.read('switch/.overlays/OneNX.ovl')
         assert not any(name.startswith("config/onenx/lang/") for name in z.namelist())
         assert not any(".packages" in p for p in z.namelist())
-        credits = z.read('CREDITS.md')
-        assert b'MiSi' in credits and b'libultrahand' in credits
-        assert all(z.read('licenses/'+f) for f in ('curl.txt','cJSON.txt','MiniZip.txt','zlib.txt','libnx.md','stb_truetype.txt','CC-BY-4.0.txt','mbedTLS.txt'))
+        files = [f for f in z.namelist() if not f.endswith('/')]
+        assert {f.split('/')[0] for f in z.namelist()} == {'switch','atmosphere','config'}
+        assert len(files)==4 and len(set(files))==4
         folder = 'atmosphere/contents/4200004F4E454E58/'
         assert z.read(folder+'flags/boot2.flag') == b''
         nsp = z.read(folder+'exefs.nsp')
+        assert b"boot.log" not in nsp
         assert nsp[:4] == b'PFS0'
         count, names = struct.unpack_from('<II',nsp,4)
         assert count == 2
@@ -51,12 +52,12 @@ assert length >= 0x4000 and aset+off+length <= len(b)
 nacp = b[aset+off:aset+off+length]
 assert nacp.split(b'\0')[0] == b'OneNX'
 assert nacp[0x200:0x300].split(b'\0')[0] == b'MiSi'
-assert nacp[0x3060:0x3070].split(b'\0')[0] == b'0.8.0'
+assert nacp[0x3060:0x3070].split(b'\0')[0] == b'1.0.0'
 assert b'ppkantorski/Status-Monitor-Overlay\0' in b
 assert b'https://api.github.com/repos/' in b
-for label in ("Update OneNX","Options","Startup delay","Notification duration","HOS update checks","000MiSi/OneNX","Game Versions", "Game Updates", "No updates found",  "Check game updates", "16BitWonder/nx-versions/master/versions.txt", "Restore Hekate original", "HOS Version", "Check SD compatibility and stability", "THZoria/NX_Firmware", "Invalid Hekate backup", "Low memory - try again", "Installed / Latest", "Reinstall", "Install", "dist_ext.zip", "sdout.zip", "ppkantorski/ReverseNX-RT", "ndeadly/MissionControl", "Lightos1/NX-FanControl", "ovlSysmodules.ovl", "QuickNTP.ovl", "ovlEdiZon.ovl", "sys-dock.zip", "dominatorul/emummc-overclocking", "DDR166", "DDR200", "DDR250", "SDR142", "SDR166", "SDR204", "SDR250", "Select", "Delete", "Clear selection", "Check compatibility before updating.", "Overlay Memory: ", "check.log", "Restart", "Install latest versions", "OneNX/0.8.0"):
+for label in ("Update OneNX","Options","Startup delay","Notification duration","HOS update checks","000MiSi/OneNX","Game Versions", "Game Updates", "No updates found",  "Check game updates", "16BitWonder/nx-versions/master/versions.txt", "Restore Hekate original", "HOS Version", "Check SD compatibility and stability", "THZoria/NX_Firmware", "Invalid Hekate backup", "Low memory - try again", "Installed / Latest", "Reinstall", "Install", "dist_ext.zip", "sdout.zip", "ppkantorski/ReverseNX-RT", "ndeadly/MissionControl", "Lightos1/NX-FanControl", "ovlSysmodules.ovl", "QuickNTP.ovl", "ovlEdiZon.ovl", "sys-dock.zip", "dominatorul/emummc-overclocking", "DDR166", "DDR200", "DDR250", "SDR142", "SDR166", "SDR204", "SDR250", "Select", "Delete", "Clear selection", "Check compatibility before updating.", "available. Update from Options", "Restart", "Install latest versions", "OneNX/1.0.0"):
     assert label.encode() in b, label
-for removed in (b"Game Updated", b"All in one Switch homebrew updater Overlay", b"Check busy or SD unavailable", b"Instalar todas las actualizaciones", b"language.txt", b"Review selection", b"Finish in Packages", b"Get all available updates", b"Homebrew updates", b"Test notification", b"GitHub access or rate limit", b"Select a current version to reinstall", b"Custom Update", b"Update All", b"Reinstall current versions", b"Switch AIO", b"Load preset", b"Save preset", b"Before you install", b"masagrator/ReverseNX-RT", b"dist.zip\0"):
+for removed in (b"check.log", b"boot.log", b"Game Updated", b"All in one Switch homebrew updater Overlay", b"Check busy or SD unavailable", b"Instalar todas las actualizaciones", b"language.txt", b"Review selection", b"Finish in Packages", b"Get all available updates", b"Homebrew updates", b"Test notification", b"GitHub access or rate limit", b"Select a current version to reinstall", b"Custom Update", b"Update All", b"Reinstall current versions", b"Switch AIO", b"Load preset", b"Save preset", b"Before you install", b"masagrator/ReverseNX-RT", b"dist.zip\0"):
     assert removed not in b, removed
 wordmark = (Path(__file__).resolve().parents[1] / "assets/packed/wordmark.bin").read_bytes()
 assert len(wordmark)==168*39*4 and wordmark in b

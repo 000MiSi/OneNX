@@ -216,7 +216,7 @@ string versionPair(const Row& r) {
     if(r.state==Waiting) return "...";
     if(r.state==Staged) return tr("Restart needed");
     string installed=r.local.empty()?"?":r.local;
-    string latest=r.error=="No release"?"-":r.state==Failed?tr("Error"):r.release.version;
+    string latest=r.error=="No release"?"N/A":r.state==Failed?tr("Error"):r.release.version;
     return installed+" / "+latest+((r.cached||r.stale)&&!r.release.version.empty()?"*":"");
 }
 Mask updates(const Rows& rows) {
@@ -240,6 +240,7 @@ Mask notificationUpdates(const Rows& rows,int only) {
     return mask;
 }
 string notice(const Rows& rows,int i) {
+    if(i==selfIndex) return "OneNX "+rows[i].release.version+" available. Update from Options";
     return string(catalog[i].title)+" "+rows[i].release.version+" "+tr("available");
 }
 string confirmLabel(const Rows& rows,Mask mask) {

@@ -28,6 +28,7 @@ if(fixture=="self-test/") {
     classify(row,app);
     assert(updates(rows)==bit(selfIndex));
     assert(postBootAlerts(rows,sample) && load(alert).find("3000")!=string::npos && load(hosPath).find("3000")!=string::npos);
+    assert(load(alert).find("OneNX 9.0.0 available. Update from Options")!=string::npos);
     Menu batch;
     batch.batch(rows);
     assert(!batch.confirming() && !homebrewUpdates(rows));

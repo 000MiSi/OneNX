@@ -61,9 +61,7 @@ struct Engine {
                         classify(self.work[i],catalog[i]);
                     }
                 }
-                makeDirs(base());
-                saveText(base()+"check.log",checkReport(self.work,self.result,self.configured,false)+self.checkedHos.report());
-                Mask m=notificationUpdates(self.work,self.target);
+                Mask m=options.notifications?notificationUpdates(self.work,self.target):0;
                 bool first=true;
                 for(int i=0;i<N;i++) if(m&bit(i)) {
                     // Queue separate cards so every project gets a readable name.

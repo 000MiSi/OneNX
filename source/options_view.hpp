@@ -36,7 +36,7 @@ class OptionsView final:public tsl::Gui {
         options=next;
         clearDisabledAlerts(options);
         ++engine.revision;
-        frame->setSubtitle("Saved   ·   Left / Right to adjust times");
+        frame->setSubtitle("Saved   ·   \uE0ED  \uE0EE   Adjust time");
         return true;
     }
     void toggle(List* list,const string& name,bool Options::*field) {
@@ -55,12 +55,12 @@ class OptionsView final:public tsl::Gui {
         if(commit(next)) values();
     }
     void values() {
-        delay->setValue(std::to_string(options.delay)+" s");
-        duration->setValue(std::to_string(options.duration)+" s");
+        delay->setValue("\uE0ED "+std::to_string(options.delay)+" s \uE0EE");
+        duration->setValue("\uE0ED "+std::to_string(options.duration)+" s \uE0EE");
     }
 public:
     Element* createUI() override {
-        frame=new OverlayFrame("Options","Left / Right to adjust times");
+        frame=new OverlayFrame("Options","\uE0ED  \uE0EE   Adjust time");
         auto list=new List();
         self=action(list,new VersionItem("OneNX"),[this]{selfAction();});
         refreshSelf();
@@ -80,7 +80,7 @@ public:
         refreshSelf();
         const auto& row=engine.rows[selfIndex];
         frame->setSubtitle(!engine.result.empty()?engine.result:!row.error.empty()?row.error:
-            row.state==Newer?"OneNX update available":"OneNX   ·   + Check again");
+            row.state==Newer?"OneNX update available - press A":"OneNX   ·   + Check again");
     }
     bool handleInput(u64 down,u64,const HidTouchState&,HidAnalogStickState,HidAnalogStickState) override {
         auto focus=getFocusedElement();
@@ -92,7 +92,7 @@ public:
             if((down&KEY_B) || focus!=self) {
                 confirming=false;
                 refreshSelf();
-                frame->setSubtitle("Left / Right to adjust times");
+                frame->setSubtitle("\uE0ED  \uE0EE   Adjust time");
             }
             return true;
         }
@@ -102,8 +102,8 @@ public:
             return true;
         }
         if(focus!=delay && focus!=duration) return false;
-        if(down&(HidNpadButton_Left|HidNpadButton_Right)) {
-            step(focus==delay,(down&HidNpadButton_Left)?-1:1);
+        if(down&(KEY_LEFT|KEY_RIGHT)) {
+            step(focus==delay,(down&KEY_LEFT)?-1:1);
             return true;
         }
         return false;
