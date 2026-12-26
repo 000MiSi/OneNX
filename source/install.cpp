@@ -118,6 +118,7 @@ struct Batch {
     std::unique_ptr<char[]> scratch{new(std::nothrow) char[chunk]};
     size_t total=0;
     string error;
+    unsigned hocBootMask=0;
     bool hocSharesBoot=false,keepEmu=false;
     string deferred;
     bool add(const string& s) {
@@ -155,9 +156,17 @@ static bool unpack(Batch& b,unzFile z,const Project& app,Progress& p,bool onlyPa
             if(info.uncompressed_size>1024*1024&&!spaceFor(info.uncompressed_size)) {
                 b.error="Not enough SD space";return false;
             }
-            // Hekate appears earlier in the catalog. Keep its non-overlapping
-            // resources, but make the two boot files come from dist_ext.zip.
-            if(b.hocSharesBoot&&app.kind==Horizon&&(s=="bootloader/update.bin"||s=="bootloader/sys/nyx.bin")) {
+            // Count only entries from this archive. Hekate can already have
+            // staged two of these files in the same transaction.
+            unsigned bootPart=0;
+            if(app.kind==Horizon) {
+                if(s=="payload.bin") bootPart=1;
+                else if(s=="bootloader/update.bin") bootPart=2;
+                else if(s=="bootloader/sys/nyx.bin") bootPart=4;
+                if(bootPart && (!info.uncompressed_size || (b.hocBootMask&bootPart))) return false;
+                b.hocBootMask|=bootPart;
+            }
+            if(b.hocSharesBoot && (bootPart==2 || bootPart==4)) {
                 auto i=std::find(b.files.begin(),b.files.end(),s);
                 if(i==b.files.end()||remove((b.stage+s).c_str())!=0) return false;
                 b.files.erase(i);
@@ -206,7 +215,11 @@ static bool complete(const Batch& b,const Project& app,const string& v) {
         case Dock: return has("atmosphere/contents/42000000000000A0/exefs.nsp");
         case Fan: return has("atmosphere/contents/00FF0000B378D640/exefs.nsp");
         case Mission: return has("atmosphere/contents/010000000000bd00/mitm.lst");
-        case Horizon: return has("payload.bin")&&has("bootloader/update.bin")&&has("bootloader/sys/nyx.bin")&&
+        case Horizon:
+            // Hocate moved to a separate release in Horizon OC 2.7.0.
+            // Reject incomplete legacy sets even when Hekate is selected.
+            return (b.hocBootMask==7 || (b.hocBootMask==0 && compare(v,"2.7.0")>=0)) &&
+            has("atmosphere/exosphere.bin")&&
             has("switch/Benchmark-Toolbox.nro")&&has("atmosphere/kips/hoc.kip")&&has("atmosphere/contents/00FF0000636C6BFF/exefs.nsp");
         case Hekate: return has("bootloader/sys/nyx.bin")&&has("bootloader/sys/res.pak");
         case Salty: return has("SaltySD/saltynx_bootstrap.elf")&&has("atmosphere/contents/0000000000534C56/exefs.nsp");

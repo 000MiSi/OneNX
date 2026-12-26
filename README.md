@@ -4,12 +4,12 @@
 
 **OneNX** is an [Ultrahand](https://github.com/ppkantorski/Ultrahand-Overlay) overlay for Nintendo Switch. Compare the homebrew on your microSD card with stable upstream releases, install updates and check game and system versions.
 
-[Download v1.0.0](https://github.com/000MiSi/OneNX/releases/download/v1.0.0/OneNX-v1.0.0-SD.zip) · [Release notes](docs/release-1.0.0.md) · [Build and test](DEVELOPMENT.md) · [Credits](CREDITS.md)
+[Download v1.0.1](https://github.com/000MiSi/OneNX/releases/download/v1.0.1/OneNX-v1.0.1-SD.zip) · [Release notes](docs/release-1.0.1.md) · [Build and test](DEVELOPMENT.md) · [Credits](CREDITS.md)
 
 ## Install
 
 1. Set up Atmosphère, a compatible overlay loader and Ultrahand with file notification support. Enable notifications and sound in Ultrahand for audible alerts.
-2. Extract **OneNX-v1.0.0-SD.zip**. Use Hekate USB Mass Storage (UMS) or FTP to merge **switch**, **atmosphere** and **config** into the root of your microSD card. Keep the existing folders and their other contents.
+2. Extract **OneNX-v1.0.1-SD.zip**. Use Hekate USB Mass Storage (UMS) or FTP to merge **switch**, **atmosphere** and **config** into the root of your microSD card. Keep the existing folders and their other contents.
 3. Wait for transfers to finish. Safely eject UMS if used. Boot or restart Atmosphère to start the background checker, then open **OneNX** from Ultrahand.
 
 ## Controls
@@ -113,7 +113,7 @@ The boot checker uses its own 768 KiB heap and the smallest transfer buffers on 
 | --- | --- | --- |
 | Atmosphère | [Atmosphere-NX/Atmosphere](https://github.com/Atmosphere-NX/Atmosphere/releases/latest) | Stable ZIP and `bootloader/payloads/fusee.bin`. Preserves active configuration and `atmosphere/reboot_payload.bin`. |
 | Hekate | [CTCaer/hekate](https://github.com/CTCaer/hekate/releases/latest) | Standard Nyx ZIP, including `bootloader/update.bin`, system files and icons. Preserves `hekate_ipl.ini`. |
-| Horizon OC | [Horizon-OC/Horizon-OC](https://github.com/Horizon-OC/Horizon-OC/releases/latest) | `dist_ext.zip` including the OC module, overlay, `hoc.kip`, `exosphere.bin`, Benchmark Toolbox and all three boot files described below. Skips bundled Status Monitor. |
+| Horizon OC | [Horizon-OC/Horizon-OC](https://github.com/Horizon-OC/Horizon-OC/releases/latest) | `dist_ext.zip` including the OC module, overlay, `hoc.kip`, `exosphere.bin` and Benchmark Toolbox. Boot files are separate from 2.7.0 onward. Legacy packages install the full boot set. Skips bundled Status Monitor. |
 | SaltyNX | [masagrator/SaltyNX](https://github.com/masagrator/SaltyNX/releases/latest) | Standard `SaltyNX.zip`. Preserves exceptions and existing flag choices on updates and reinstalls. |
 | FPSLocker | [masagrator/FPSLocker](https://github.com/masagrator/FPSLocker/releases/latest) | `FPSLocker.ovl` |
 | ReverseNX-RT | [ppkantorski/ReverseNX-RT](https://github.com/ppkantorski/ReverseNX-RT/releases/latest) | `ReverseNX-RT-ovl.ovl` |

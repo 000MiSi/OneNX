@@ -13,3 +13,4 @@ Thumbs.db
 /boot/exefs/
 *.lst
 /self-test/
+/hoc-test/

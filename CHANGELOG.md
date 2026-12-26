@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1 · Horizon OC compatibility
+
+- Support Horizon OC 2.7.0 without bundled Hocate. Preserve existing boot files and reject incomplete boot sets.
+
 ## 1.0.0 · First public release
 
 **OneNX 1.0.0 is the first public release of an Ultrahand overlay for managing Nintendo Switch homebrew.**

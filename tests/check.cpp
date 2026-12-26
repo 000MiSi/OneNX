@@ -151,6 +151,7 @@ int main(int argc,char** argv) {
     assert(stableTag(R"({"tag_name":"23.6.0","draft":false,"prerelease":true})").empty());
     assert(stableTag(R"({"tag_name":"23.6.0-rc","draft":false,"prerelease":false})").empty());
     #include "options.inc"
+    #include "horizon.inc"
     if(fixture=="games-only/") {
         assert(netStart());
         auto error=refreshGames(progress);
@@ -263,7 +264,9 @@ int main(int argc,char** argv) {
     assert(fs::exists(root+"switch/Benchmark-Toolbox.nro"));
     auto payload=load(root+"payload.bin"),update=load(root+"bootloader/update.bin");
     auto nyx=load(root+"bootloader/sys/nyx.bin");
-    assert(!payload.empty()&&!update.empty()&&!nyx.empty());
+    const bool bundledBoot=!payload.empty();
+    if(bundledBoot) assert(!update.empty()&&!nyx.empty());
+    else assert(compare(rows[2].release.version,"2.7.0")>=0 && update.empty() && nyx.empty());
     // Simulate older versions in the result list. Only actual installs qualify.
     auto sample=rows;
     sample[2].local="1.0.0";
@@ -285,8 +288,11 @@ int main(int argc,char** argv) {
     assert(run(bit(4)|bit(5),fromDisk)=="SD error. Changes reverted.");
     assert(failOnce.empty()&&!pending()&&!fs::exists(root+catalog[4].marker));
     assert(run(all^bit(6),fromDisk).empty());
-    assert(payload==load(root+"payload.bin")&&update==load(root+"bootloader/update.bin"));
-    assert(nyx==load(root+"bootloader/sys/nyx.bin"));
+    assert(payload==load(root+"payload.bin"));
+    if(bundledBoot) {
+        assert(update==load(root+"bootloader/update.bin"));
+        assert(nyx==load(root+"bootloader/sys/nyx.bin"));
+    } else assert(!load(root+"bootloader/update.bin").empty() && !load(root+"bootloader/sys/nyx.bin").empty());
     assert(fs::exists(root+payloadPath)&&fs::exists(root+"config/ultrahand/lang/en.json"));
     assert(fs::exists(root+"atmosphere/contents/00FF0000B378D640/exefs.nsp"));
     assert(fs::exists(root+"config/MissionControl/missioncontrol.ini.template"));
@@ -605,7 +611,7 @@ int main(int argc,char** argv) {
     assert(load(root+"bootloader/hekate_ipl.ini")==config && fs::exists(root+"atmosphere/kips/hoc.kip"));
     assert(eraseProjects(rows,bit(2),del).empty() && fs::exists(monitor));
     assert(load(root+"bootloader/hekate_ipl.ini")==keep+"[second]\n");
-    assert(!fs::exists(root+"atmosphere/kips/hoc.kip") && fs::exists(root+"payload.bin"));
+    assert(!fs::exists(root+"atmosphere/kips/hoc.kip") && load(root+"payload.bin")==payload);
     Mask removableSet=all&~(bit(0)|bit(1)|bit(2)|bit(7)|bit(selfIndex));
     assert(eraseProjects(rows,removableSet,del).empty());
     assert(load(root+kipm)==stock && !fs::exists(root+stockKipm));

@@ -93,7 +93,7 @@ A valid cache hit sets `cached`. A failed refresh that falls back to stored data
 ## Protected files and shared boot assets
 
 - For an active Atmosphère installation, keep the current `package3` and `stratosphere.romfs` in place, copy them into the backup and publish the verified replacements with a `.ultra` suffix. The overlay checks that the recovery journal is clear, both staged files exist and the updater payload is present. The [Ultrahand Updater](https://github.com/ppkantorski/Ultrahand-Updater) handles the final replacements outside the running OS. The desktop harness simulates that last step. It cannot verify the hardware reboot.
-- If Hekate and Horizon OC share a batch, validate Hekate first. Replace only the staged copies of `bootloader/update.bin` and `bootloader/sys/nyx.bin` with the extended Horizon OC versions before committing. Back up each destination once.
+- If Hekate and Horizon OC share a batch, validate Hekate first. From Horizon OC 2.7.0 onward, an archive without Hocate leaves all Hekate files untouched. For a full legacy boot set, replace only the staged copies of `bootloader/update.bin` and `bootloader/sys/nyx.bin` with the extended Horizon OC versions before committing. Back up each destination once.
 - A failed rename records its operation and path in `last-error.txt`. On Switch the report includes the libnx file system result. Record this file and the last visible progress phase when investigating a device-specific failure.
 
 ## HOS and emuMMC OC checks
@@ -117,7 +117,7 @@ Set the release version in the Makefile, update the expected version in `tests/c
 ```sh
 make clean
 make dist -j4 NPROC=4
-python3 tests/check_ovl.py OneNX-v1.0.0-SD.zip
+python3 tests/check_ovl.py OneNX-v1.0.1-SD.zip
 ```
 
 Before publishing, test on hardware with a backed-up card at each of the four loader settings. Verify the header, author and separate version colors. Check missing, newer, older, identical and stale versions, including selected rows. Check startup, controller navigation, the English footer and cached-version markers, notifications, sound, TLS and memory use. On a scrolled list, press Y, mark two projects with A and press Y again. Check the count. Press B to edit and B again to exit. Open a row and cancel with B. Confirm that the focus stays in place. Boot with two known older projects installed. Verify both names and versions, the icon, one alert sound and the checker exiting. Test offline boot, a second launch with warm caches and a disabled boot flag. Try a standalone overlay first. Verify that **Install latest versions** skips it after installation and that an explicit reinstall downloads a fresh copy. Review platform-specific boot files separately.
@@ -141,12 +141,12 @@ Run `g++ -std=c++20 -Isource tests/games.cpp -o /tmp/games-test && /tmp/games-te
 
 ## Publishing a OneNX update
 
-Push the source tree to 000MiSi/OneNX. Create a public stable release with the tag matching APP_VERSION, for example `v1.0.0`. Attach the exact output from make dist, `OneNX-v1.0.0-SD.zip`, plus corresponding source. OneNX validates the GitHub asset URL, size and digest, and the staged NACP name and version. GitHub's automatic source archives are not installation packages.
+Push the source tree to 000MiSi/OneNX. Create a public stable release with the tag matching APP_VERSION, for example `v1.0.1`. Attach the exact output from make dist, `OneNX-v1.0.1-SD.zip`, plus corresponding source. OneNX validates the GitHub asset URL, size and digest, and the staged NACP name and version. GitHub's automatic source archives are not installation packages.
 
 For an offline test before publication, run these commands from the source directory after building.
 
 ```sh
-python3 tests/self_release.py OneNX-v1.0.0-SD.zip self-test
+python3 tests/self_release.py OneNX-v1.0.1-SD.zip self-test
 sh tests/run.sh self-test
 ```
 

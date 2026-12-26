@@ -41,7 +41,7 @@ include $(DEVKITPRO)/libnx/switch_rules
 #---------------------------------------------------------------------------------
 APP_TITLE	:= OneNX
 APP_AUTHOR	:= MiSi
-APP_VERSION	:= 1.0.0
+APP_VERSION	:= 1.0.1
 TARGET		:= OneNX
 BUILD		:= build
 SOURCES		:= source
