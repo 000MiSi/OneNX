@@ -152,6 +152,7 @@ int main(int argc,char** argv) {
     assert(stableTag(R"({"tag_name":"23.6.0-rc","draft":false,"prerelease":false})").empty());
     #include "options.inc"
     #include "horizon.inc"
+    #include "layouts.inc"
     if(fixture=="games-only/") {
         assert(netStart());
         auto error=refreshGames(progress);
@@ -207,6 +208,7 @@ int main(int argc,char** argv) {
     for(int i=0;i<N;i++) {
         const auto& app=catalog[i];
         string repo=app.repo;
+        std::cerr<<"Checking "<<app.title<<"\n";
         string json=load(fixture+repo.substr(repo.find('/')+1)+".json");
         Release r;
         assert(!parse(app,"{}",r));
@@ -261,7 +263,6 @@ int main(int argc,char** argv) {
     std::ofstream(monitor)<<"keep me";
     assert(run(bit(2),fromDisk).empty());
     assert(load(monitor)=="keep me");
-    assert(fs::exists(root+"switch/Benchmark-Toolbox.nro"));
     auto payload=load(root+"payload.bin"),update=load(root+"bootloader/update.bin");
     auto nyx=load(root+"bootloader/sys/nyx.bin");
     const bool bundledBoot=!payload.empty();
@@ -367,6 +368,13 @@ int main(int argc,char** argv) {
     assert(!pending() && load(root+catalog[4].marker)==saved);
     testFree=savedBudget;
     assert(run(bit(4),corrupt)=="SHA-256 mismatch");
+    rows[4].cached=true;
+    assert(run(bit(4),corrupt)=="SHA-256 mismatch. Press +");
+    rows[4].cached=false;
+    auto correct=rows[4].release.version;
+    rows[4].release.version="99.9.9";
+    assert(run(bit(4),fromDisk).starts_with("Expected 99.9.9, got "));
+    rows[4].release.version=correct;
     assert(load(root+catalog[4].marker)==saved);
     // Keep the NACP intact but damage the payload. A reinstall must fetch a fresh copy.
     std::ofstream(root+catalog[4].marker,std::ios::app)<<"damage";

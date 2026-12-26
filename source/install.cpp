@@ -134,6 +134,36 @@ struct Batch {
         if(!dir.empty()) remove((dir+"download.part").c_str());
     }
 };
+// Allow documentation alongside the SD tree without copying it to the card.
+static bool documentation(const string& path) {
+    const auto dot=path.find('.');
+    if(dot!=string::npos && strcasecmp(path.c_str()+dot,".md") && strcasecmp(path.c_str()+dot,".txt")) return false;
+    const auto base=path.substr(0,dot);
+    for(auto stem:{"README","LICENSE","CHANGELOG","NOTICE","COPYING","CREDITS"})
+        if(!strcasecmp(base.c_str(),stem)) return true;
+    return false;
+}
+static string leaf(const string& path) {
+    return path.substr(path.rfind('/')+1,36);
+}
+// Only strip one known wrapper, consistently across the entire archive.
+// Never search by basename or redirect a file from an arbitrary directory.
+static bool normalizeEntry(string& path,string& prefix,bool& started) {
+    if(path.starts_with("./")) path.erase(0,2);
+    if(!safePath(path)) return false;
+    if(path.find('/')==string::npos && documentation(path)) {path.clear();return true;}
+    if(!started) {
+        started=true;
+        const auto top=path.substr(0,path.find('/')+1);
+        for(auto name:{"sd/","sdcard/","sdroot/","sd-root/","sdout/","dist/","dist_ext/"})
+            if(!strcasecmp(top.c_str(),name)) {prefix=top;break;}
+    }
+    if(!path.starts_with(prefix)) return false;
+    path.erase(0,prefix.size());
+    if(!safePath(path)) return false;
+    if(path.find('/')==string::npos && documentation(path)) path.clear();
+    return true;
+}
 static bool unpack(Batch& b,unzFile z,const Project& app,Progress& p,bool onlyPayload=false) {
     p.phase=Extracting;
     p.percent=0;
@@ -141,6 +171,8 @@ static bool unpack(Batch& b,unzFile z,const Project& app,Progress& p,bool onlyPa
     if(unzGetGlobalInfo64(z,&meta)!=UNZ_OK||!meta.number_entry||meta.number_entry>384) return false;
     int code=unzGoToFirstFile(z);
     int entries=0;
+    string prefix;
+    bool started=false;
     while(code==UNZ_OK) {
         if(p.stop||++entries>384) return false;
         char name[256]={};
@@ -150,9 +182,14 @@ static bool unpack(Batch& b,unzFile z,const Project& app,Progress& p,bool onlyPa
            (info.flag&1)||((info.external_fa>>16)&0170000)==0120000) return false;
         string s=name;
         bool dir=s.ends_with("/");
-        if(!safePath(dir?s.substr(0,s.size()-1):s)) return false;
+        if(dir) {
+            if(s.starts_with("./")) s.erase(0,2);
+            if(!s.empty() && !safePath(s.substr(0,s.size()-1))) return false;
+        } else if(!normalizeEntry(s,prefix,started)) {
+            b.error="Unsafe or mixed ZIP paths";return false;
+        }
         p.percent=int(100*(entries-1)/std::max<uint64_t>(1,meta.number_entry));
-        if(!dir&&(!onlyPayload||s==payloadPath)&&!skip(app,s)) {
+        if(!dir&&!s.empty()&&(!onlyPayload||s==payloadPath)&&!skip(app,s)) {
             if(info.uncompressed_size>1024*1024&&!spaceFor(info.uncompressed_size)) {
                 b.error="Not enough SD space";return false;
             }
@@ -171,7 +208,7 @@ static bool unpack(Batch& b,unzFile z,const Project& app,Progress& p,bool onlyPa
                 if(i==b.files.end()||remove((b.stage+s).c_str())!=0) return false;
                 b.files.erase(i);
             }
-            if(!allowed(app,s)) return false;
+            if(!allowed(app,s)) {b.error="Unsupported: "+leaf(s);return false;}
             // Keep the clean Hekate module available for X Delete while the
             // selected overclocked variant owns the active boot path.
             if(b.keepEmu && app.kind==Hekate && s==kipm) s=stockKipm;
@@ -189,41 +226,63 @@ static bool unpack(Batch& b,unzFile z,const Project& app,Progress& p,bool onlyPa
                     p.percent=int((100*(entries-1)+100*wrote/info.uncompressed_size)/meta.number_entry);
             }
             bool ok=fclose(f)==0;
-            if(unzCloseCurrentFile(z)!=UNZ_OK||n<0||!ok||p.stop||wrote!=info.uncompressed_size) return false;
+            if(unzCloseCurrentFile(z)!=UNZ_OK||n<0||!ok||p.stop||wrote!=info.uncompressed_size) {
+                b.error="ZIP read or SD write failed";return false;
+            }
         }
         code=unzGoToNextFile(z);
     }
     return code==UNZ_END_OF_LIST_OF_FILE;
 }
-static bool complete(const Batch& b,const Project& app,const string& v) {
-    auto has=[&](const char* s){return exists(b.stage+s);};
-    if(app.kind==Emu) return false; // Checked separately against the chosen variant.
-    if(compare(detect(app,b.stage),v)!=0) return false;
+// Validate staged files before commit. Optional companion tools may move
+// to their own releases. System modules and boot components are mandatory.
+static string validatePackage(const Batch& b,const Project& app,const Release& release) {
+    auto required=[&](std::initializer_list<const char*> names)->string {
+        for(auto name:names) {
+            struct stat st{};
+            if(stat((b.stage+name).c_str(),&st) || !S_ISREG(st.st_mode) || st.st_size<=0)
+                return "Missing or empty: "+leaf(name);
+        }
+        return {};
+    };
+    if(auto error=required({app.marker});!error.empty()) return error;
+    if(app.kind==Emu) {
+        if(auto error=required({kipm});!error.empty()) return error;
+        string left,right;
+        if(emuVersion(b.stage+app.marker,left)!=release.version || emuVersion(b.stage+kipm,right)!=release.version)
+            return "emuMMC version mismatch";
+        if(left!=variantName(release.file) || left!=right) return "emuMMC mode mismatch";
+        return {};
+    }
+    const auto detected=detect(app,b.stage);
+    if(detected.empty() || detected=="-") return "Unreadable version: "+leaf(app.marker);
+    if(compare(detected,release.version)!=0) return "Expected "+release.version+", got "+detected;
     switch(app.kind) {
         case Self: {
             struct stat st{};
-            if(!has(bootFlag)||stat((b.stage+alertIcon).c_str(),&st)||st.st_size!=10000) return false;
+            if(stat((b.stage+bootFlag).c_str(),&st)||!S_ISREG(st.st_mode)) return "Missing boot2.flag";
+            if(stat((b.stage+alertIcon).c_str(),&st)||st.st_size!=10000) return "Invalid notification icon";
             FILE* f=fopen((b.stage+bootModule).c_str(),"rb");
-            if(!f) return false;
+            if(!f) return "Missing boot checker";
             char magic[4];
             bool valid=fread(magic,1,4,f)==4 && !memcmp(magic,"PFS0",4);
             fclose(f);
-            return valid;
+            if(!valid) return "Invalid boot checker";
+            return {};
         }
-        case Atmos: return has("atmosphere/stratosphere.romfs")&&has("atmosphere/hbl.nsp")&&has("bootloader/payloads/fusee.bin");
-        case Ultra: return has(payloadPath)&&has("atmosphere/contents/420000000007E51A/exefs.nsp");
-        case Dock: return has("atmosphere/contents/42000000000000A0/exefs.nsp");
-        case Fan: return has("atmosphere/contents/00FF0000B378D640/exefs.nsp");
-        case Mission: return has("atmosphere/contents/010000000000bd00/mitm.lst");
+        case Atmos: return required({"atmosphere/stratosphere.romfs","atmosphere/hbl.nsp","bootloader/payloads/fusee.bin"});
+        case Ultra: return required({payloadPath,"atmosphere/contents/420000000007E51A/exefs.nsp"});
+        case Dock: return required({"atmosphere/contents/42000000000000A0/exefs.nsp"});
+        case Fan: return required({"atmosphere/contents/00FF0000B378D640/exefs.nsp"});
+        case Mission: return required({"atmosphere/contents/010000000000bd00/mitm.lst"});
         case Horizon:
-            // Hocate moved to a separate release in Horizon OC 2.7.0.
-            // Reject incomplete legacy sets even when Hekate is selected.
-            return (b.hocBootMask==7 || (b.hocBootMask==0 && compare(v,"2.7.0")>=0)) &&
-            has("atmosphere/exosphere.bin")&&
-            has("switch/Benchmark-Toolbox.nro")&&has("atmosphere/kips/hoc.kip")&&has("atmosphere/contents/00FF0000636C6BFF/exefs.nsp");
-        case Hekate: return has("bootloader/sys/nyx.bin")&&has("bootloader/sys/res.pak");
-        case Salty: return has("SaltySD/saltynx_bootstrap.elf")&&has("atmosphere/contents/0000000000534C56/exefs.nsp");
-        default: return true;
+            if(b.hocBootMask!=7 && (b.hocBootMask!=0 || compare(release.version,"2.7.0")<0))
+                return "Incomplete Hocate boot set";
+            return required({"atmosphere/exosphere.bin","atmosphere/kips/hoc.kip","atmosphere/contents/00FF0000636C6BFF/exefs.nsp"});
+        case Hekate: return required({"bootloader/sys/nyx.bin","bootloader/sys/res.pak"});
+        case Salty: return required({"SaltySD/saltynx_bootstrap.elf","atmosphere/contents/0000000000534C56/exefs.nsp"});
+        case Overlay: return {};
+        default: return "Unknown package type";
     }
 }
 static bool writeText(const string& path,const string& text) {
@@ -395,9 +454,11 @@ string install(Rows& rows,Mask m,Progress& p,GetFile get) {
             p.phase=Downloading;
             p.percent=0;
             auto e=get(a,path,p);
+            if(rows[i].cached && (e=="HTTP 404" || e=="Incomplete download" || e=="Unexpected asset size"))
+                return "Cached release changed. Press +";
             if(!e.empty()) return e;
             p.phase=Verifying; p.percent=-1;
-            return shaOK(path,a)?"":"SHA-256 mismatch";
+            return shaOK(path,a)?"":rows[i].cached?"SHA-256 mismatch. Press +":"SHA-256 mismatch";
         };
         bool ovl=app.kind==Overlay;
         if(ovl&&!b.add(app.marker)) return "Invalid destination";
@@ -422,12 +483,8 @@ string install(Rows& rows,Mask m,Progress& p,GetFile get) {
             if(!exists(b.stage+payloadPath)) return "Missing Ultrahand updater";
             continue;
         }
-        if(app.kind==Emu) {
-            string left,right;
-            if(emuVersion(b.stage+app.marker,left)!=r.version || emuVersion(b.stage+kipm,right)!=r.version ||
-               left!=variantName(r.file) || left!=right || !exists(b.stage+"switch/sdbench.nro"))
-                return "Invalid files or version";
-        } else if(!complete(b,app,r.version)) return "Invalid files or version";
+        auto validation=validatePackage(b,app,r);
+        if(!validation.empty()) return validation;
     }
     if(p.stop) return "Canceled";
     if(copyOriginal || (b.keepEmu && (m&bit(1)))) {

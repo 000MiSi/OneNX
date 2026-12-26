@@ -1,0 +1,29 @@
+name: Check homebrew packages
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/catalog.yml', 'source/**', 'tests/**']
+permissions:
+  contents: read
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install desktop test dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libcurl4-openssl-dev libminizip-dev libssl-dev zlib1g-dev
+      - name: Fetch and verify upstream release assets
+        run: python3 -u tests/fixtures.py fixtures
+      - name: Install on temporary SD trees and test layout changes
+        run: |
+          sh tests/run.sh fixtures
+          python3 tests/layouts.py
+          sh tests/run.sh layouts

@@ -21,8 +21,8 @@ if(fixture=="hoc-test/") {
     assert(apply("legacy").empty());
     const auto legacy=boot();
     for(auto& f:legacy) assert(!f.empty());
-    assert(apply("partial",true)=="Invalid files or version" && boot()==legacy);
-    assert(apply("missing")=="Invalid files or version" && boot()==legacy);
+    assert(apply("partial",true)=="Incomplete Hocate boot set" && boot()==legacy);
+    assert(apply("missing")=="Missing or empty: hoc.kip" && boot()==legacy);
     assert(apply("current").empty() && boot()==legacy && row.local=="2.7.0");
     assert(apply("current",true).empty());
     auto updated=boot();

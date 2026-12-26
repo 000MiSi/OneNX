@@ -117,7 +117,7 @@ Set the release version in the Makefile, update the expected version in `tests/c
 ```sh
 make clean
 make dist -j4 NPROC=4
-python3 tests/check_ovl.py OneNX-v1.0.1-SD.zip
+python3 tests/check_ovl.py OneNX-v1.0.2-SD.zip
 ```
 
 Before publishing, test on hardware with a backed-up card at each of the four loader settings. Verify the header, author and separate version colors. Check missing, newer, older, identical and stale versions, including selected rows. Check startup, controller navigation, the English footer and cached-version markers, notifications, sound, TLS and memory use. On a scrolled list, press Y, mark two projects with A and press Y again. Check the count. Press B to edit and B again to exit. Open a row and cancel with B. Confirm that the focus stays in place. Boot with two known older projects installed. Verify both names and versions, the icon, one alert sound and the checker exiting. Test offline boot, a second launch with warm caches and a disabled boot flag. Try a standalone overlay first. Verify that **Install latest versions** skips it after installation and that an explicit reinstall downloads a fresh copy. Review platform-specific boot files separately.
@@ -141,12 +141,12 @@ Run `g++ -std=c++20 -Isource tests/games.cpp -o /tmp/games-test && /tmp/games-te
 
 ## Publishing a OneNX update
 
-Push the source tree to 000MiSi/OneNX. Create a public stable release with the tag matching APP_VERSION, for example `v1.0.1`. Attach the exact output from make dist, `OneNX-v1.0.1-SD.zip`, plus corresponding source. OneNX validates the GitHub asset URL, size and digest, and the staged NACP name and version. GitHub's automatic source archives are not installation packages.
+Push the source tree to 000MiSi/OneNX. Create a public stable release with the tag matching APP_VERSION, for example `v1.0.2`. Attach the exact output from make dist, `OneNX-v1.0.2-SD.zip`, plus corresponding source. OneNX validates the GitHub asset URL, size and digest, and the staged NACP name and version. GitHub's automatic source archives are not installation packages.
 
 For an offline test before publication, run these commands from the source directory after building.
 
 ```sh
-python3 tests/self_release.py OneNX-v1.0.1-SD.zip self-test
+python3 tests/self_release.py OneNX-v1.0.2-SD.zip self-test
 sh tests/run.sh self-test
 ```
 
@@ -169,3 +169,18 @@ For interrupted installations, follow these steps.
 3. Copy the files present under `old/` back to their original paths. For `new` entries, remove only files you can confirm this batch added. Use your external backup if a required original is missing.
 4. Verify the restored files before removing `PENDING`. Keep your backups until the console boots normally.
 
+
+## Catalog monitoring
+
+The read-only catalog workflow runs daily at 06:17 UTC, on relevant pushes to main and on manual dispatch. The desktop suite downloads public release assets, checks their hashes and runs the installer with a temporary SD root. It does not execute the downloaded Switch binaries. Check the last project and assertion in the failed step. Network outages and GitHub rate limits can also fail the download step.
+
+With the desktop dependencies installed, reproduce the checks from the repository root.
+
+```sh
+python3 tests/fixtures.py fixtures
+sh tests/run.sh fixtures
+python3 tests/layouts.py
+sh tests/run.sh layouts
+```
+
+The installer accepts one consistent SD wrapper (`sd`, `sdcard`, `sdroot`, `sd-root`, `sdout`, `dist` or `dist_ext`) and an optional leading `./`. It validates original and normalized paths. The layout tests use modified copies of local fixtures with synthetic digests. These files are never published.

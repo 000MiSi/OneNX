@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.2 · Package compatibility
+
+- Handle common SD wrappers, documentation and optional benchmark tools. Identify missing components and version mismatches.
+- Run a read-only daily check against upstream packages in GitHub Actions.
+
 ## 1.0.1 · Horizon OC compatibility
 
 - Support Horizon OC 2.7.0 without bundled Hocate. Preserve existing boot files and reject incomplete boot sets.
